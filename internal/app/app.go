@@ -30,18 +30,21 @@ func readOverride(path string, fallback []byte) ([]byte, error) {
 	return b, nil
 }
 func Load(in Inputs) (*Service, error) {
-	if !in.Embedded {
+	var configuredCatalog, configuredRoles []byte
+	if !in.Embedded && in.Catalog == "" && in.Inheritance == "" {
 		var err error
-		in.Catalog, err = config.InputPath(in.Catalog, "sources.json")
-		if err != nil {
-			return nil, err
-		}
-		in.Inheritance, err = config.InputPath(in.Inheritance, "roles.json")
+		configuredCatalog, configuredRoles, err = config.Load()
 		if err != nil {
 			return nil, err
 		}
 	}
-	b, e := readOverride(in.Catalog, data.Catalog)
+	if configuredCatalog == nil {
+		configuredCatalog = data.Catalog
+	}
+	if configuredRoles == nil {
+		configuredRoles = data.Roles
+	}
+	b, e := readOverride(in.Catalog, configuredCatalog)
 	if e != nil {
 		return nil, e
 	}
@@ -53,7 +56,7 @@ func Load(in Inputs) (*Service, error) {
 	if e != nil {
 		return nil, e
 	}
-	roles, e := readOverride(in.Inheritance, data.Roles)
+	roles, e := readOverride(in.Inheritance, configuredRoles)
 	if e != nil {
 		return nil, e
 	}

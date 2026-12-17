@@ -7,6 +7,9 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"os"
+	"os/exec"
+	"strings"
 
 	"github.com/codyconfer/pockit/data"
 	"github.com/codyconfer/pockit/internal/config"
@@ -14,8 +17,42 @@ import (
 )
 
 func runConfig(args []string, out, errOut io.Writer) int {
-	if len(args) == 0 || (args[0] != "init" && args[0] != "schema") {
-		fmt.Fprintln(errOut, "usage: pockit config init|schema [--out FILE] [--overwrite]")
+	if len(args) == 1 && args[0] == "--clear" {
+		paths, err := config.Install(true)
+		if err != nil {
+			uiadapter.Warning(errOut, err.Error(), false)
+			return Partial
+		}
+		fmt.Fprintf(out, "Restored default config at %s\n", paths[0])
+		return Success
+	}
+	if len(args) == 0 {
+		editor := strings.Fields(os.Getenv("EDITOR"))
+		if len(editor) == 0 {
+			fmt.Fprintln(errOut, "EDITOR is not set; set it to your preferred text editor")
+			return Invalid
+		}
+		path, err := config.ConfigPath()
+		if err == nil {
+			if _, statErr := os.Stat(path); os.IsNotExist(statErr) {
+				_, err = config.Install(false)
+			} else {
+				err = statErr
+			}
+		}
+		if err == nil {
+			command := exec.Command(editor[0], append(editor[1:], path)...)
+			command.Stdin, command.Stdout, command.Stderr = os.Stdin, os.Stdout, os.Stderr
+			err = command.Run()
+		}
+		if err != nil {
+			uiadapter.Warning(errOut, fmt.Sprintf("edit config: %v", err), false)
+			return Partial
+		}
+		return Success
+	}
+	if args[0] != "init" && args[0] != "schema" {
+		fmt.Fprintln(errOut, "usage: pockit config [--clear] | init|schema [--out FILE] [--overwrite]")
 		return Invalid
 	}
 	command := args[0]

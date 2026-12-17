@@ -2,9 +2,11 @@ package config
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 
 	"github.com/codyconfer/pockit/data"
@@ -16,27 +18,37 @@ func TestInstallAndDiscovery(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	path, err := InputPath("", "sources.json")
-	if err != nil || path != "" {
+	path, err := ConfigPath()
+	if err != nil || path != filepath.Join(dir, "config.json") {
 		t.Fatal(path, err)
 	}
 	paths, err := Install(false)
-	if err != nil || len(paths) != 2 {
+	if err != nil || len(paths) != 1 || paths[0] != path {
 		t.Fatal(paths, err)
 	}
-	for name, want := range map[string][]byte{"sources.json": data.Catalog, "roles.json": data.Roles} {
-		path, err := InputPath("", name)
-		if err != nil || path != filepath.Join(dir, name) {
-			t.Fatal(path, err)
-		}
-		got, err := os.ReadFile(path)
-		if err != nil || !bytes.Equal(got, want) {
-			t.Fatalf("wrong installed %s: %v", name, err)
-		}
-		info, err := os.Stat(path)
-		if err != nil || info.Mode().Perm() != 0600 {
-			t.Fatalf("config file is not private: %v", err)
-		}
+	catalog, roles, err := Load()
+	if err != nil {
+		t.Fatal("could not load installed defaults", err)
+	}
+	var gotCatalog, wantCatalog, gotRoles, wantRoles any
+	if err := json.Unmarshal(catalog, &gotCatalog); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(data.Catalog, &wantCatalog); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(roles, &gotRoles); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(data.Roles, &wantRoles); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(gotCatalog, wantCatalog) || !reflect.DeepEqual(gotRoles, wantRoles) {
+		t.Fatal("wrong installed defaults")
+	}
+	info, err := os.Stat(path)
+	if err != nil || info.Mode().Perm() != 0600 {
+		t.Fatalf("config file is not private: %v", err)
 	}
 	if _, err := Install(false); !errors.Is(err, ErrRefused) {
 		t.Fatal("overwrite allowed", err)
@@ -55,15 +67,15 @@ func TestInstallPreflight(t *testing.T) {
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		t.Fatal(err)
 	}
-	roles := filepath.Join(dir, "roles.json")
-	if err := os.WriteFile(roles, []byte("keep"), 0600); err != nil {
+	configPath := filepath.Join(dir, "config.json")
+	if err := os.WriteFile(configPath, []byte("keep"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := Install(false); !errors.Is(err, ErrRefused) {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join(dir, "sources.json")); !errors.Is(err, os.ErrNotExist) {
-		t.Fatal("preflight created sources", err)
+	if _, err := os.Stat(configPath); err != nil {
+		t.Fatal("preflight damaged existing config", err)
 	}
 }
 

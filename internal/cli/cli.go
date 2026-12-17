@@ -26,6 +26,7 @@ const (
 )
 const usage = `PocKit: offline catalog and role-based skill bundles
 Usage (flags follow the command):
+  pockit config [--clear]
   pockit config init [--overwrite] [--json]
   pockit config schema [--out FILE] [--overwrite]
   pockit input --sources FILE --roles FILE [--out DIR] [--pi-extension | --opencode-plugin | --goose-plugin | --cursor-plugin | --claude-code-plugin | --codex-plugin | --agent-md] [--json]
@@ -33,7 +34,7 @@ Usage (flags follow the command):
   pockit skills generate [--out DIR] [--role ROLE] [--dry-run] [--check] [--overwrite] [--pi-extension | --opencode-plugin | --goose-plugin | --cursor-plugin | --claude-code-plugin | --codex-plugin | --agent-md] [--package-name NAME] [--package-version SEMVER] [--install] [--json]
 Output: inline ViewKit panels on terminals; --json for automation; --plain for plain text
 Inputs: --catalog FILE (--sources FILE) --schema FILE --inheritance FILE (--roles FILE) --cache DIR
-Defaults: user config pockit/sources.json and roles.json, then embedded inputs.
+Defaults: user config pockit/config.json (sources and roles), then embedded inputs.
 Fetch: --concurrency 8 --timeout 30s --max-bytes 8388608 --refresh
 Only sources fetch accesses remote content.
 `

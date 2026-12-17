@@ -1,6 +1,7 @@
 package config
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -74,12 +75,59 @@ func writeFiles(dir string, names []string, contents [][]byte, overwrite bool) (
 	return paths, nil
 }
 
+func ConfigPath() (string, error) {
+	dir, err := Dir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "config.json"), nil
+}
+
+func Load() (catalog, roles []byte, err error) {
+	path, err := ConfigPath()
+	if err != nil {
+		return nil, nil, err
+	}
+	body, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return data.Catalog, data.Roles, nil
+	}
+	if err != nil {
+		return nil, nil, fmt.Errorf("read config: %w", err)
+	}
+	var root struct {
+		Sources json.RawMessage `json:"sources"`
+		Roles   json.RawMessage `json:"roles"`
+	}
+	if err := json.Unmarshal(body, &root); err != nil {
+		return nil, nil, fmt.Errorf("parse config: %w", err)
+	}
+	if len(root.Sources) == 0 || len(root.Roles) == 0 {
+		return nil, nil, fmt.Errorf("config must contain sources and roles")
+	}
+	return root.Sources, root.Roles, nil
+}
+
+func Defaults() ([]byte, error) {
+	var root struct {
+		Sources json.RawMessage `json:"sources"`
+		Roles   json.RawMessage `json:"roles"`
+	}
+	root.Sources = data.Catalog
+	root.Roles = data.Roles
+	return json.MarshalIndent(root, "", "  ")
+}
+
 func Install(overwrite bool) ([]string, error) {
 	dir, err := Dir()
 	if err != nil {
 		return nil, err
 	}
-	return writeFiles(dir, []string{"sources.json", "roles.json"}, [][]byte{data.Catalog, data.Roles}, overwrite)
+	body, err := Defaults()
+	if err != nil {
+		return nil, err
+	}
+	return writeFiles(dir, []string{"config.json"}, [][]byte{body}, overwrite)
 }
 
 func ExportSchema(path string, overwrite bool) error {

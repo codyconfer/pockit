@@ -96,19 +96,26 @@ supported in this mode. PocKit leaves unrelated files in place.
 
 ### Configuration and validation
 
-For normal commands, PocKit chooses the catalog and roles independently:
+For normal commands, PocKit reads catalog sources and role inheritance from one
+root config object. Explicit input flags override their corresponding section;
+missing config falls back to embedded defaults. The schema remains embedded unless
+provided explicitly.
 
-```text
-Explicit input flag → installed user config → embedded default (only if absent)
-Schema flag         → embedded schema
+```json
+{
+  "sources": { "humanize": { "resources": [] } },
+  "roles": { "humanize": [] }
+}
 ```
 
 | Operation | Contract |
 | --- | --- |
 | Installed config | OS user config directory under `pockit`; Linux: `$XDG_CONFIG_HOME/pockit` or `~/.config/pockit` |
 | Invalid/unreadable installed file | Error, never silent fallback |
-| `config init` | Create private `sources.json` and `roles.json`; `--json` reports paths |
-| `config init --overwrite` | Reset both files to bundled defaults |
+| `config` | Open private `config.json` in `$EDITOR`, creating it from bundled defaults if missing |
+| `config --clear` | Restore bundled defaults in `config.json` |
+| `config init` | Create private `config.json`; `--json` reports its path |
+| `config init --overwrite` | Reset `config.json` to bundled defaults |
 | `config schema` | Raw JSON stdout, or `--out FILE`; works even with invalid installed config |
 | Config file writes | Refuse existing files without `--overwrite`; refuse symlinks/nonregular destinations; atomic per file, not across both files |
 | `input --sources FILE --roles FILE` | Require both files, ignore installed config, accept all generation flags plus optional schema; no config edits or fetches |

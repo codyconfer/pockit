@@ -91,7 +91,7 @@ func TestTerminalWarningsAndConfigPanels(t *testing.T) {
 	t.Setenv("NO_COLOR", "1")
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	code, text := terminalRun(t, []string{"config", "init"}, 60)
-	if code != Success || !strings.Contains(text, "POCKIT · Configuration") || !strings.Contains(text, "sources.json") {
+	if code != Success || !strings.Contains(text, "POCKIT · Configuration") || !strings.Contains(text, "config.json") {
 		t.Fatalf("configuration panel: exit %d %q", code, text)
 	}
 	code, text = terminalRun(t, []string{"not-a-command", "run"}, 40)

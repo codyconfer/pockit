@@ -36,16 +36,21 @@ func TestConfigCommands(t *testing.T) {
 	if !json.Valid(run([]string{"config", "init", "--json"}, Success)) {
 		t.Fatal("invalid init report")
 	}
+	dir, _ := config.Dir()
+	if _, err := os.Stat(filepath.Join(dir, "config.json")); err != nil {
+		t.Fatal("unified config not installed", err)
+	}
+	run([]string{"config", "--clear"}, Success)
 	run([]string{"config", "init"}, Refused)
 	run([]string{"config", "init", "--overwrite"}, Success)
-	dir, _ := config.Dir()
-	if err := os.WriteFile(filepath.Join(dir, "sources.json"), []byte("invalid"), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "config.json"), []byte("invalid"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	run([]string{"sources", "validate", "--json"}, Invalid)
 	run([]string{"config", "schema"}, Success)
 	run([]string{"config", "init", "--overwrite"}, Success)
 	run([]string{"sources", "validate", "--json"}, Success)
+	t.Setenv("EDITOR", "")
 	for _, args := range [][]string{{"config"}, {"config", "absent"}, {"config", "init", "--out", path}, {"config", "schema", "extra"}, {"config", "schema", "--absent"}} {
 		run(args, Invalid)
 	}
@@ -64,7 +69,7 @@ func TestAdhocInput(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir, _ := config.Dir()
-	path := filepath.Join(dir, "sources.json")
+	path := filepath.Join(dir, "config.json")
 	if err := os.WriteFile(path, []byte("invalid installed config"), 0600); err != nil {
 		t.Fatal(err)
 	}
