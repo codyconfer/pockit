@@ -15,6 +15,7 @@ import (
 	"github.com/codyconfer/pockit/internal/app"
 	"github.com/codyconfer/pockit/internal/fetching"
 	"github.com/codyconfer/pockit/internal/skills"
+	"github.com/codyconfer/pockit/internal/sourcekind"
 	uiadapter "github.com/codyconfer/pockit/internal/ui"
 )
 
@@ -29,9 +30,12 @@ Usage (flags follow the command):
   pockit config [--clear]
   pockit config init [--overwrite] [--json]
   pockit config schema [--out FILE] [--overwrite]
-  pockit input --sources FILE --roles FILE [--out DIR] [--pi-extension | --opencode-plugin | --goose-plugin | --cursor-plugin | --claude-code-plugin | --codex-plugin | --agent-md] [--json]
+  pockit pi reset-plan [--out FILE] [--extension PACKAGE] [--skills BUNDLE]
+  pockit pi reset-apply --plan FILE
+  pockit input --sources FILE --roles FILE [--out DIR] [--pi-extension] [--json]
+  pockit sources kinds [--json]
   pockit sources validate|plan|fetch [--role ROLE] [--json]
-  pockit skills generate [--out DIR] [--role ROLE] [--dry-run] [--check] [--overwrite] [--pi-extension | --opencode-plugin | --goose-plugin | --cursor-plugin | --claude-code-plugin | --codex-plugin | --agent-md] [--package-name NAME] [--package-version SEMVER] [--install] [--json]
+  pockit skills generate [--out DIR] [--role ROLE] [--dry-run] [--check] [--overwrite] [--pi-extension] [--package-name NAME] [--package-version SEMVER] [--install] [--json]
 Output: inline ViewKit panels on terminals; --json for automation; --plain for plain text
 Inputs: --catalog FILE (--sources FILE) --schema FILE --inheritance FILE (--roles FILE) --cache DIR
 Defaults: user config pockit/config.json (sources and roles), then embedded inputs.
@@ -39,7 +43,37 @@ Fetch: --concurrency 8 --timeout 30s --max-bytes 8388608 --refresh
 Only sources fetch accesses remote content.
 `
 
+func listKinds(args []string, out, errOut io.Writer) int {
+	machine := false
+	for _, arg := range args {
+		if arg != "--json" {
+			uiadapter.Warning(errOut, "sources kinds accepts only --json", true)
+			return Invalid
+		}
+		machine = true
+	}
+	kinds := sourcekind.Kinds()
+	if machine {
+		if err := json.NewEncoder(out).Encode(kinds); err != nil {
+			uiadapter.Warning(errOut, "output write failed", true)
+			return Partial
+		}
+		return Success
+	}
+	for _, kind := range kinds {
+		if _, err := fmt.Fprintln(out, kind); err != nil {
+			uiadapter.Warning(errOut, "output write failed", true)
+			return Partial
+		}
+	}
+	return Success
+}
+
 func Run(ctx context.Context, args []string, out, errOut io.Writer) int {
+	return RunWithInput(ctx, args, os.Stdin, out, errOut)
+}
+
+func RunWithInput(ctx context.Context, args []string, inputReader io.Reader, out, errOut io.Writer) int {
 	if len(args) == 0 {
 		fmt.Fprint(out, usage)
 		return Success
@@ -50,6 +84,9 @@ func Run(ctx context.Context, args []string, out, errOut io.Writer) int {
 	}
 	if args[0] == "config" {
 		return runConfig(args[1:], out, errOut)
+	}
+	if args[0] == "pi" {
+		return runPi(ctx, args[1:], inputReader, out, errOut)
 	}
 	group, command, rest := args[0], "", args[1:]
 	adhoc := group == "input"
@@ -62,7 +99,10 @@ func Run(ctx context.Context, args []string, out, errOut io.Writer) int {
 		}
 		command, rest = rest[0], rest[1:]
 	}
-	var machine, dry, overwrite, plain, piExtension, openCodePlugin, goosePlugin, cursorPlugin, claudeCodePlugin, codexPlugin, agentMD, check, install bool
+	if group == "sources" && command == "kinds" {
+		return listKinds(rest, out, errOut)
+	}
+	var machine, dry, overwrite, plain, piExtension, check, install bool
 	for _, arg := range rest {
 		if arg == "--json" || arg == "--json=true" {
 			machine = true
@@ -158,17 +198,11 @@ func Run(ctx context.Context, args []string, out, errOut io.Writer) int {
 	f.BoolVar(&machine, "json", machine, "stable machine-readable JSON instead of styled output")
 	f.BoolVar(&plain, "plain", false, "plain text without panels or terminal control sequences")
 	if group == "skills" {
-		f.StringVar(&output, "out", "", "output directory (default: user data/pockit/{pi-package,opencode-plugin,goose-plugin,cursor-plugin,claude-code-plugin,codex-plugin} for package output, otherwise private temp; required for --check)")
+		f.StringVar(&output, "out", "", "output directory (default: user data/pockit/pi-package for Pi output, otherwise private temp; required for --check)")
 		f.BoolVar(&piExtension, "pi-extension", false, "include a Pi extension package and installation instructions")
-		f.BoolVar(&openCodePlugin, "opencode-plugin", false, "include an OpenCode plugin package and configuration instructions")
-		f.BoolVar(&goosePlugin, "goose-plugin", false, "include a Goose Open Plugins bundle and installation instructions")
-		f.BoolVar(&cursorPlugin, "cursor-plugin", false, "include a Cursor plugin bundle and local installation instructions")
-		f.BoolVar(&claudeCodePlugin, "claude-code-plugin", false, "include a Claude Code plugin bundle and local loading instructions")
-		f.BoolVar(&codexPlugin, "codex-plugin", false, "include a Codex plugin bundle and local marketplace instructions")
-		f.BoolVar(&agentMD, "agent-md", false, "write a single self-contained AGENT.md instead of role skill files")
 		f.StringVar(&packageName, "package-name", "", "package name (default: "+skills.DefaultPackageName+"; requires a package output flag)")
 		f.StringVar(&packageVersion, "package-version", "", "package SemVer (default: "+skills.DefaultPackageVersion+"; requires a package output flag)")
-		f.BoolVar(&install, "install", false, "install the generated package for the current user (Claude Code/Codex stage local copies; updates require --overwrite)")
+		f.BoolVar(&install, "install", false, "install the generated Pi package for the current user")
 		f.BoolVar(&dry, "dry-run", false, "preview without writing")
 		f.BoolVar(&check, "check", false, "check cached inputs against output without writing; exit 4 if rebuild needed")
 		f.BoolVar(&overwrite, "overwrite", false, "explicit replacement permission for regular artifact files")
@@ -204,10 +238,10 @@ func Run(ctx context.Context, args []string, out, errOut io.Writer) int {
 			versionSet = true
 		}
 	})
-	generateOpts := skills.Options{Out: output, DryRun: dry, Overwrite: overwrite, PiExtension: piExtension, OpenCodePlugin: openCodePlugin, GoosePlugin: goosePlugin, CursorPlugin: cursorPlugin, ClaudeCodePlugin: claudeCodePlugin, CodexPlugin: codexPlugin, AgentMD: agentMD, PackageName: packageName, PackageVersion: packageVersion, Check: check}
+	generateOpts := skills.Options{Out: output, DryRun: dry, Overwrite: overwrite, PiExtension: piExtension, PackageName: packageName, PackageVersion: packageVersion, Check: check}
 	adapter, err := skills.PackageAdapterFor(generateOpts)
 	if err != nil {
-		return fail(fmt.Errorf("--pi-extension, --opencode-plugin, --goose-plugin, --cursor-plugin, --claude-code-plugin, --codex-plugin and --agent-md are mutually exclusive"), Invalid)
+		return fail(err, Invalid)
 	}
 	packageOutput, err := newPackageOutput(adapter)
 	if err != nil {
@@ -215,7 +249,7 @@ func Run(ctx context.Context, args []string, out, errOut io.Writer) int {
 	}
 	if nameSet {
 		if packageOutput == nil {
-			return fail(fmt.Errorf("--package-name requires --pi-extension, --opencode-plugin, --goose-plugin, --cursor-plugin, --claude-code-plugin or --codex-plugin"), Invalid)
+			return fail(fmt.Errorf("--package-name requires --pi-extension"), Invalid)
 		}
 		if err := skills.ValidatePackageName(packageName); err != nil {
 			return fail(err, Invalid)
@@ -223,7 +257,7 @@ func Run(ctx context.Context, args []string, out, errOut io.Writer) int {
 	}
 	if versionSet {
 		if packageOutput == nil {
-			return fail(fmt.Errorf("--package-version requires --pi-extension, --opencode-plugin, --goose-plugin, --cursor-plugin, --claude-code-plugin or --codex-plugin"), Invalid)
+			return fail(fmt.Errorf("--package-version requires --pi-extension"), Invalid)
 		}
 		if err := skills.ValidatePackageVersion(packageVersion); err != nil {
 			return fail(err, Invalid)
@@ -238,7 +272,7 @@ func Run(ctx context.Context, args []string, out, errOut io.Writer) int {
 		return fail(fmt.Errorf("--out is required with --check"), Invalid)
 	}
 	if install && (packageOutput == nil || dry || check) {
-		return fail(fmt.Errorf("--install requires --pi-extension, --opencode-plugin, --goose-plugin, --cursor-plugin, --claude-code-plugin or --codex-plugin and cannot be combined with --dry-run or --check"), Invalid)
+		return fail(fmt.Errorf("--install requires --pi-extension and cannot be combined with --dry-run or --check"), Invalid)
 	}
 	if check && (dry || overwrite) {
 		return fail(fmt.Errorf("--check cannot be combined with --dry-run or --overwrite"), Invalid)
@@ -341,18 +375,12 @@ func Run(ctx context.Context, args []string, out, errOut io.Writer) int {
 				message, err := packageOutput.install(ctx, output, packageName, overwrite, r.Installation, errOut)
 				if err != nil {
 					warn(packageOutput.Host() + " installation failed (generated files remain available): " + err.Error())
-					if packageOutput.instructionsOnFailure {
-						_ = printInstructions()
-					}
 					if errors.Is(err, skills.ErrRefused) {
 						return Refused
 					}
 					return Partial
 				}
 				lines := []string{message}
-				if packageOutput.noteAfterInstall {
-					lines = append(lines, r.Installation.Note)
-				}
 				if err := uiadapter.WritePanel(errOut, "POCKIT · "+packageOutput.Host(), lines, plain || machine); err != nil {
 					return fail(err, Partial)
 				}

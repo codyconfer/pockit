@@ -28,7 +28,7 @@ test: ## Run tests
 test-race: ## Run tests with the race detector (requires CGO)
 	$(GO) test -race ./...
 
-test-integration: ## Install all supported hosts in Docker and test package installation/discovery (amd64)
+test-integration: ## Run Pi package integration checks in Docker (amd64)
 	$(DOCKER) build --platform linux/amd64 -f integration/Dockerfile -t "$(INTEGRATION_IMAGE)" .
 	$(DOCKER) run --rm --network none --cap-drop ALL --security-opt no-new-privileges "$(INTEGRATION_IMAGE)"
 

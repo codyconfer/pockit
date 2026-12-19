@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"path"
 	"regexp"
+	"sort"
 	"strings"
 )
 
@@ -74,6 +75,16 @@ var kinds = map[string]Action{
 	"gh_pull_request": Pointer, "gh_workflow": Pointer, "slack": Pointer,
 	"grafana_dashboard": Pointer, "grafana_irm": Pointer, "argo_rollout": Pointer,
 	"docs_google": Pointer, "docs_google_sheet": Pointer,
+}
+
+// Kinds returns the supported catalog kind values in stable sorted order.
+func Kinds() []string {
+	values := make([]string, 0, len(kinds))
+	for kind := range kinds {
+		values = append(values, kind)
+	}
+	sort.Strings(values)
+	return values
 }
 
 func Lookup(kind, raw string) Policy {

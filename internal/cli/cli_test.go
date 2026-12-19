@@ -10,6 +10,19 @@ import (
 )
 
 func TestOfflineCLI(t *testing.T) {
+	var kindsOut, kindsDiag bytes.Buffer
+	if code := Run(context.Background(), []string{"sources", "kinds", "--json"}, &kindsOut, &kindsDiag); code != Success {
+		t.Fatalf("list kinds code=%d: %s", code, kindsDiag.String())
+	}
+	var kinds []string
+	if err := json.Unmarshal(kindsOut.Bytes(), &kinds); err != nil || len(kinds) == 0 {
+		t.Fatalf("invalid kind list %q: %v", kindsOut.String(), err)
+	}
+	for i := 1; i < len(kinds); i++ {
+		if kinds[i-1] >= kinds[i] {
+			t.Fatalf("kind list not sorted: %v", kinds)
+		}
+	}
 	for _, args := range [][]string{{"sources", "validate", "--json"}, {"sources", "plan", "--role", "as-reviewer", "--json"}} {
 		var out, diag bytes.Buffer
 		if code := Run(context.Background(), args, &out, &diag); code != Success {

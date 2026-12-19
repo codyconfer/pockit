@@ -109,13 +109,11 @@ func Load() (catalog, roles []byte, err error) {
 }
 
 func Defaults() ([]byte, error) {
-	var root struct {
+	return json.MarshalIndent(struct {
 		Sources json.RawMessage `json:"sources"`
 		Roles   json.RawMessage `json:"roles"`
-	}
-	root.Sources = data.Catalog
-	root.Roles = data.Roles
-	return json.MarshalIndent(root, "", "  ")
+		Pi      PiSettings      `json:"pi"`
+	}{Sources: data.Catalog, Roles: data.Roles, Pi: PiSettings{Extensions: []string{}}}, "", "  ")
 }
 
 func Install(overwrite bool) ([]string, error) {

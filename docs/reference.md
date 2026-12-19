@@ -8,7 +8,7 @@ Catalog + inheritance → validate → resolve plan → explicit fetch → priva
                                       └──────────────────────────────┤
                                                         offline generation
                                                                  ↓
-                                      role skills / Pi package / OpenCode or Goose plugin
+                                      role skills / Pi package
 ```
 
 ## Build and development
@@ -49,6 +49,7 @@ Flags follow the command. Omit `--role` to select all roles.
 | `config init` | Install editable bundled sources and roles |
 | `config schema [--out FILE]` | Export source-catalog schema |
 | `input --sources FILE --roles FILE` | Generate an ad-hoc offline bundle |
+| `sources kinds` | List supported catalog `kind` values (`--json` for JSON) |
 | `sources validate` | Validate the whole input, regardless of selected role |
 | `sources plan --json` | Inspect resolved mappings and cache state |
 | `sources fetch` | Explicitly authorize supported remote collection |
@@ -68,31 +69,12 @@ Flags follow the command. Omit `--role` to select all roles.
 | `--dry-run` | Preview generation without writes; may return 4 for incomplete output |
 | `--overwrite` | Permit replacement of regular generated artifacts |
 | `--check` | Offline comparison without writes; incompatible with `--dry-run` or `--overwrite` |
-| `--pi-extension` | Include a Pi package; mutually exclusive with other host outputs and `--agent-md` |
-| `--opencode-plugin` | Include an OpenCode plugin and manual configuration snippet; mutually exclusive with other host outputs and `--agent-md` |
-| `--goose-plugin` | Include a Goose Open Plugins bundle and manual copy instructions; mutually exclusive with other host outputs and `--agent-md` |
-| `--cursor-plugin` | Include a Cursor manifest and nested skills; mutually exclusive with other host outputs and `--agent-md` |
-| `--claude-code-plugin` | Include a Claude Code manifest and nested skills; mutually exclusive with other host outputs and `--agent-md` |
-| `--codex-plugin` | Include a portable Codex manifest, nested skills, and local marketplace; mutually exclusive with other host outputs and `--agent-md` |
-| `--agent-md` | Write only `AGENT.md` in `--out DIR`, combining all selected roles and cached content; no companion files |
-| `--install` | Install the generated package for the current user (Claude Code/Codex stage a local copy with remaining activation instructions); requires a host output flag, forbids `--dry-run` / `--check` |
-| `--package-name NAME`, `--package-version SEMVER` | Package identity; require a package output flag |
+| `--pi-extension` | Include a Pi extension package |
+| `--install` | Install the generated Pi package for the current user; requires `--pi-extension`, forbids `--dry-run` / `--check` |
+| `--package-name NAME`, `--package-version SEMVER` | Package identity; require `--pi-extension` |
 
 Fetch limits apply per request; workers can run concurrently. You can build and
 test PocKit without fetching production sources.
-
-`--agent-md` works with `skills generate` and `input`. Without `--out`, PocKit uses
-a private temporary directory. The file contains fenced text snapshots, binary
-content encoded as base64, role-specific source manifests, provenance indexes,
-and inert MCP fragments. Metadata paths refer to sections within the file, not
-to files on disk. Original source links stay unchanged; resolve relative links
-against the embedded original URLs. Script snapshots are read-only references
-with explicit checkout, dependency, and authorization prerequisites.
-
-Missing or unsupported sources stay visible and cause exit 4. The `--dry-run`,
-`--overwrite`, and `--check` flags work as usual; checks compare AGENT.md directly,
-without a companion state file. Package identity flags and `--install` are not
-supported in this mode. PocKit leaves unrelated files in place.
 
 ### Configuration and validation
 
@@ -104,7 +86,11 @@ provided explicitly.
 ```json
 {
   "sources": { "humanize": { "resources": [] } },
-  "roles": { "humanize": [] }
+  "roles": { "humanize": [] },
+  "pi": {
+    "extensions": ["npm:example-extension"],
+    "skills": "/private/generated-pi-skills"
+  }
 }
 ```
 
@@ -119,6 +105,7 @@ provided explicitly.
 | `config schema` | Raw JSON stdout, or `--out FILE`; works even with invalid installed config |
 | Config file writes | Refuse existing files without `--overwrite`; refuse symlinks/nonregular destinations; atomic per file, not across both files |
 | `input --sources FILE --roles FILE` | Require both files, ignore installed config, accept all generation flags plus optional schema; no config edits or fetches |
+| `pi reset-plan` / `pi reset-apply --plan FILE` | Plan then perform a guarded full `~/.pi` removal, reinstall Pi, then configured packages |
 
 Before ad-hoc generation, fetch the sources into the cache you plan to use:
 
@@ -129,6 +116,8 @@ pockit input --sources ./sources.json --roles ./roles.json --cache /private/cach
 
 Custom roles normally need a matching graph; a role with no parents uses
 `{"my-role": []}`. The exported schema describes sources, not inheritance.
+
+The optional `pi` section configures extensions and an optional generated skills package for the destructive reset workflow. Repeated `--extension PACKAGE` flags on `pockit pi reset-plan` replace the configured extension list; `--skills PATH` overrides the configured skills path. The reset plan records a full `.pi` tree fingerprint, package selections, and a fixed Pi `@latest` npm package. Apply prompts for the literal `RESET` only if the tree differs from the plan, rechecks before deleting, then removes all of `.pi`, installs Pi with npm scripts disabled, and installs configured extensions and skills with `pi install`. Review the plan and make sure selected packages and the skill path are trusted; the reset is destructive, and a failure after removal can leave Pi partially reinstalled.
 
 Validation rejects external schema references without making network requests.
 It also rejects unknown roles or parents, cycles, duplicate parents, malformed
@@ -225,53 +214,6 @@ you remove them manually.
 
 Digest checks detect corruption, not malicious replacement by the same OS user.
 
-## Claude Code and Codex plugin output
-
-Both adapters use the shared offline builder for references, scripts, provenance,
-dry runs, checks and fingerprints, overwrite refusal, and safe copying. Each role
-lives under `skills/ROLE/`. MCP fragments stay inactive, and the bundle has no
-root MCP configuration or hooks. Treat its sources as untrusted references.
-
-| Adapter | Flag | Manifest | Additional metadata |
-| --- | --- | --- | --- |
-| Claude Code | `--claude-code-plugin` | `.claude-plugin/plugin.json` | README and snapshot changelog |
-| Codex | `--codex-plugin` | Root `plugin.json` with Agent Plugins 1.0.0 schema | README, snapshot changelog, `.agents/plugins/marketplace.json` |
-
-Names default to `pockit-skills` and must be lowercase kebab-case, with a
-64-character limit and no npm scopes. Versions default to `1.0.0` and must follow
-SemVer. Without `--out`, PocKit writes to the user data directory under
-`pockit/claude-code-plugin` or `pockit/codex-plugin`. Choose only one package output
-flag or `--agent-md` per run. Both `skills generate` and `input` accept these flags.
-
-For Claude Code, review the bundle, then run
-`claude --plugin-dir /absolute/path/to/bundle` and invoke `/PACKAGE:ROLE`. The
-plugin is loaded for that session only.
-For Codex, run `codex plugin marketplace add /absolute/path/to/bundle`, then use
-the plugin browser to install from marketplace `pockit-NAME` (for the default
-name, `pockit-pockit-skills`). Use the ChatGPT desktop app for local installation
-and testing, then restart and start a new chat. The bundled marketplace points
-at `./` relative to its root and contains only this plugin.
-
-`--install` copies the whole bundle to `~/.claude/plugins/local/NAME/` or
-`~/.codex/plugins/local/NAME/`. Neither host discovers plugins in these staging
-directories automatically. PocKit prints instructions for the staged copy, but
-does not run host commands, edit configuration, or enable plugins. Review and
-carry out those steps yourself. `installation.command` is the command you can
-run to launch or register the plugin; PocKit does not execute it. The JSON report
-describes the original generated output, and stderr gives the staged path after
-copying.
-
-Pass `--overwrite` to update both the generated output and the staged copy, then
-reload or reinstall in the host. PocKit does not delete obsolete files, so remove
-old copies when renaming. As with the other local-copy adapters, it refuses
-symlinks, nonregular files, and overlapping directories. You cannot combine
-`--install` with `--dry-run` or `--check`. The host integration container does not
-test real Claude Code or Codex activation.
-
-Formats and manual loading steps follow the
-[Claude Code manifest reference](https://code.claude.com/docs/en/plugins-reference)
-and [OpenAI plugin packaging guide](https://developers.openai.com/plugins/build/plugins).
-
 ## Pi extension output
 
 `--pi-extension` adds `package.json`, `index.ts`, `CHANGELOG.md`, and an installation
@@ -330,228 +272,6 @@ duplicate installations in place, so update the same directory and choose distin
 output paths for separate packages. To migrate, check `pi list`, remove redundant
 entries with `pi remove <old-path>` (`--local` for project entries), install the
 stable package, and reload. PocKit does not remove installations or edit Pi settings.
-
-## OpenCode plugin output
-
-`--opencode-plugin` adds `package.json`, dependency-free ESM `index.js`,
-`CHANGELOG.md`, and installation `README.md`. Its `config` hook adds only the
-selected role directories to skill discovery. It keeps existing paths and URLs
-and skips duplicate paths. Both `skills.paths` and the newer `skills` array form
-are supported. Use an OpenCode version that supports additional skill paths.
-The plugin does not change permissions, activate MCP fragments, fetch sources,
-or execute bundled scripts. No npm install or build is required.
-
-```sh
-pockit skills generate --role as-reviewer --opencode-plugin --out /private/pockit-opencode
-# Review the package, then merge the printed config into your OpenCode config.
-```
-
-After a successful write, JSON reports `installation.config`, for example:
-
-```json
-{"plugin":["file:///private/pockit-opencode/index.js"]}
-```
-
-Append that URL to existing `plugin` entries in project `opencode.json` or global
-`~/.config/opencode/opencode.json`; do not overwrite unrelated configuration.
-The deprecated `plugin` spelling remains accepted by the current OpenCode schema;
-newer configurations can append the same URL to `plugins` instead. Restart
-OpenCode and use its native skill tool to load a generated role. Keep the whole
-bundle in place: the entry point resolves role paths relative to itself. Do not
-copy only `index.js` to a plugin directory.
-
-Without `--out`, the stable destination is
-`~/.local/share/pockit/opencode-plugin` or absolute
-`$XDG_DATA_HOME/pockit/opencode-plugin`. `--package-name` and `--package-version`
-share Pi's validation and defaults. Updates require `--overwrite`; `--check`
-includes plugin and metadata bytes. If moving a bundle, remove its old plugin
-entry to avoid duplicate registrations. `--install` appends the URL to the user
-configuration under `os.UserConfigDir()/opencode/opencode.json` (on Linux,
-`$XDG_CONFIG_HOME/opencode/opencode.json` or `~/.config/opencode/opencode.json`).
-It preserves unrelated settings and plugin entries, uses an existing `plugins`
-key when present (otherwise `plugin`), and skips URLs already registered in either
-array. It writes atomically and refuses symlinks and nonregular config files.
-Existing `opencode.jsonc` or non-JSON configuration requires manual merging;
-PocKit refuses rather than stripping comments or shadowing JSONC settings.
-
-Choose one host output flag per run and use a separate directory for each host.
-For automatic user installation, pass `--opencode-plugin --install`, then restart
-OpenCode. Instructions appear on stderr and in JSON (`installation.config` and
-`installation.note`, with no `installation.command`) only after PocKit has written
-all files. Dry runs, checks, and refusals do not report a package as ready to
-install. As with Pi, some source failures may still leave a usable package (exit 4).
-
-See upstream [plugins](https://opencode.ai/docs/plugins/),
-[skills](https://opencode.ai/docs/skills/), and
-[configuration schema](https://opencode.ai/config.json).
-
-## Goose plugin output
-
-`--goose-plugin` creates an Open Plugins bundle with `plugin.json`, `README.md`,
-`CHANGELOG.md`, and `skills/ROLE/` directories. Each skill keeps its references,
-provenance, scripts, and inert MCP fragments alongside `SKILL.md`. Manifest paths
-are relative to the bundle root, under `skills/`. Links within a skill are relative
-to that skill's directory. PocKit generates no hooks or executable entry point.
-
-```sh
-pockit skills generate --role as-reviewer --goose-plugin --out /private/pockit-goose
-# Review the entire bundle before installing.
-mkdir -p ~/.agents/plugins/pockit-skills
-cp -R /private/pockit-goose/. ~/.agents/plugins/pockit-skills/
-```
-
-For project-only discovery, copy to `<project>/.agents/plugins/pockit-skills/`.
-Use a Goose version supporting Open Plugins, with its Skills extension enabled.
-Start a new session and load `pockit-skills:as-reviewer`. Open Plugins prefixes
-skill names with the manifest's plugin name. You need Goose's file tools to read
-supporting files, so keep the whole plugin together, including the skill wrappers.
-
-Without `--out`, generation uses `~/.local/share/pockit/goose-plugin` or absolute
-`$XDG_DATA_HOME/pockit/goose-plugin`. Package defaults and SemVer validation match
-Pi. Goose package names use unscoped lowercase npm-style names, at most 214
-characters; `@team/name` is rejected so the name can serve as one plugin directory.
-Changing the package name does not change the output path.
-
-After PocKit writes all files, JSON includes `installation.note` and stderr shows
-manual copy instructions. There is no command or configuration snippet. Dry runs,
-checks, refusals, and interrupted writes do not report the plugin as ready to
-install. Some source failures can still leave a usable plugin with exit 4.
-`--check` compares manifest, skill, and changelog bytes offline.
-
-`--goose-plugin --install` copies the entire bundle into
-`~/.agents/plugins/NAME/` for the current user without editing Goose settings.
-To replace an existing installation, pass `--overwrite`. PocKit refuses symlinks,
-nonregular files, and overlapping output and installation paths. It copies into
-private directories with atomic writes for each file. To update, regenerate with
-`--install --overwrite`, then start a new Goose session. Goose's git-backed
-`plugin install`, `plugin update`, and auto-update commands do not manage these
-local copies. Remove obsolete roles or old plugin copies yourself; generation
-and copying leave stale files in place. Without `--install`, follow the manual
-copy instructions above.
-
-Upstream sources: [plugins](https://github.com/block/goose/blob/main/documentation/docs/guides/context-engineering/plugins.md)
-and [skills](https://github.com/block/goose/blob/main/documentation/docs/guides/context-engineering/using-skills.md).
-
-## Cursor plugin output
-
-`--cursor-plugin` creates `.cursor-plugin/plugin.json`, `README.md`,
-`CHANGELOG.md`, and `skills/ROLE/` with skill metadata and all local supporting
-files. Cursor discovers skills from this default directory. It has no active
-hooks, scripts, or root MCP configuration. Per-role `mcp-servers.json` files stay
-inactive, and bundled script snapshots are read-only references.
-
-```sh
-pockit skills generate --role as-reviewer --cursor-plugin --out /private/pockit-cursor
-# After reviewing the entire bundle:
-pockit skills generate --role as-reviewer --cursor-plugin --install --overwrite
-```
-
-Without `--out`, output uses `~/.local/share/pockit/cursor-plugin` or absolute
-`$XDG_DATA_HOME/pockit/cursor-plugin`. Package defaults are `pockit-skills` and
-`1.0.0`. Cursor names must be lowercase kebab-case, at most 64 characters;
-scoped names are rejected. Versions use the same SemVer validation as other hosts.
-
-`--install` copies the complete bundle, including the hidden manifest directory,
-to `~/.cursor/plugins/local/NAME/`. You do not need a Cursor executable, settings
-edits, or marketplace registration for the copy. To replace an existing install,
-pass `--overwrite`. PocKit refuses symlinks, nonregular files, and overlapping
-output and install paths. Writes are private and atomic per file, but the whole
-bundle is not a single transaction. PocKit does not delete obsolete files; handle
-updates and cleanup after renaming manually.
-
-Restart Cursor or run **Developer: Reload Window**, confirm skills in
-**Customize**, and invoke `/as-reviewer` (or `/ROLE`). Local plugin imports must
-be allowed. Enterprise administrators control **Allow Local Plugin Imports**,
-which is off by default. A marketplace install with the same name takes
-precedence over a local copy. Copying files does not bypass policy or verify
-that Cursor loaded them.
-
-Without `--install`, copy the whole output directory to the same local plugin
-location yourself. After successful generation, JSON includes `installation.note`
-and stderr shows instructions. Dry runs, checks, refused writes, and interrupted
-writes do not report the plugin as ready to install. Installation results go to
-stderr so stdout remains valid JSON. You cannot combine `--install` with
-`--dry-run` or `--check`.
-
-Upstream: [Cursor plugins](https://cursor.com/docs/plugins),
-[plugin reference](https://cursor.com/docs/reference/plugins), and
-[skills](https://cursor.com/docs/skills).
-
-## Repository documentation bundles
-
-You can bundle upstream documentation for agents with the same fetch, cache,
-and generation steps. PocKit preserves source files without rendering Markdown,
-summarizing content, or compiling whole repositories. List individual files as
-`gh_file_md` or `markdown`. Entries of kind `gh_repository`/`gh_directory` are
-pointers; PocKit does not crawl them. MDX stays unchanged, including imports and
-components, rather than being rendered as plain Markdown. Each role's bundle
-index records the upstream context for relative links. PocKit does not fetch
-linked files automatically.
-
-The checked-in `examples/agent-docs/sources.json` and `roles.json` provide separate
-`pi-docs`, `opencode-docs`, `goose-docs`, and `cursor-docs` roles covering
-extension/package and plugin/skill docs. Cursor uses its published Markdown
-pages; the other hosts use repository files on moving branches.
-To reproduce docs for a specific release,
-replace `main`/`dev` with the relevant commit SHA and add any other pages you need.
-The example includes selected pages, not a complete copy of any repository. Keep
-licenses and attribution when redistributing upstream documents.
-
-From this checkout:
-
-```sh
-pockit sources validate --sources examples/agent-docs/sources.json --roles examples/agent-docs/roles.json
-pockit sources plan --sources examples/agent-docs/sources.json --roles examples/agent-docs/roles.json --json
-# Review the plan before authorizing remote collection.
-pockit sources fetch --sources examples/agent-docs/sources.json --roles examples/agent-docs/roles.json
-pockit input --sources examples/agent-docs/sources.json --roles examples/agent-docs/roles.json --opencode-plugin --out /private/agent-docs-opencode
-pockit input --sources examples/agent-docs/sources.json --roles examples/agent-docs/roles.json --pi-extension --out /private/agent-docs-pi
-pockit input --sources examples/agent-docs/sources.json --roles examples/agent-docs/roles.json --goose-plugin --out /private/agent-docs-goose
-pockit input --sources examples/agent-docs/sources.json --roles examples/agent-docs/roles.json --cursor-plugin --out /private/agent-docs-cursor
-```
-
-All outputs reuse the same cache and include all four documentation roles; add
-`--role pi-docs`, `--role opencode-docs`, `--role goose-docs`, or `--role cursor-docs`
-to select just one. Generation never fetches missing pages. To update docs from
-moving branches, fetch explicitly with `--refresh`, then regenerate with
-`--overwrite` and check for individual source failures. These bundles contain
-upstream references, not PocKit's own CLI documentation.
-
-### Nightly GitHub Actions rebuild
-
-[`.github/workflows/nightly-agent-docs.yml`](../.github/workflows/nightly-agent-docs.yml)
-runs daily at 03:23 UTC. You can also start it manually with Run workflow.
-Scheduled runs use the default branch; the workflow must be present there and
-Actions must be enabled. GitHub may delay or disable inactive scheduled workflows.
-
-The job builds PocKit using `go.mod`, validates the example catalog, and refreshes
-all eight upstream pages into a fresh private cache in the runner's temporary
-directory. It then generates and checks Pi, OpenCode, Goose, and Cursor outputs
-from that cache. It does not install agents, execute fetched code, or commit
-generated files. If a fetch or generation step fails, the job fails without
-publishing a partial bundle. Only Go dependencies are cached across runs;
-documentation snapshots are fetched again each time.
-
-Download `docs-bundles-RUN_ID-ATTEMPT` from the run's artifacts and extract its
-`agent-docs.tar.gz` into a trusted directory. The archive contains `pi/`,
-`opencode/`, `goose/`, `cursor/`, and `recipe/` (catalog, roles, schema, and PocKit commit).
-Tar preserves generated permissions; artifacts expire after 14 days.
-`docs-reports-RUN_ID-ATTEMPT` contains JSON validation/plan/fetch/generate/check
-reports, including diagnostics when a step fails. Report installation paths
-refer to the ephemeral runner: install Pi using your extracted `pi/` directory,
-and configure OpenCode with the absolute file URL of the extracted
-`opencode/index.js`, not the runner URL. Copy the extracted `goose/` bundle into
-`~/.agents/plugins/pockit-skills/` (or the project equivalent), then start a new
-Goose session. Load `pockit-skills:goose-docs` for Goose's upstream docs.
-For Cursor, copy the extracted `cursor/` bundle (including `.cursor-plugin/`)
-to `~/.cursor/plugins/local/pockit-skills/`, reload Cursor, and invoke
-`/cursor-docs`. Local plugin policy and marketplace precedence still apply.
-
-The read-only GitHub token is available only to the fetch step; no additional
-secrets or repository write permissions are required for these public sources.
-The workflow uses commit-pinned actions. Edit the example catalog to change which
-pages are rebuilt; pin upstream refs to commit SHAs instead of moving branches
-when a fixed release snapshot is needed.
 
 ## Standalone skills and existing MCP endpoints
 
@@ -652,8 +372,7 @@ generation reports, and bundle files; external endpoint fragments remain inert.
 | Markdown/script paths | Unchanged: `ROLE/references/ID.md`, `ROLE/scripts/ID.EXT` |
 | `mcp_connection`, `ROLE/mcp-servers.json` | Unchanged, inert |
 
-Goose plugin mappings add a `skills/` prefix to these paths. Outputs give paths
-relative to the bundle root or manifests for lookups; they do not mean uncached
+Outputs give paths relative to the bundle root; they do not mean uncached
 content exists. IDs, provenance, ordering, and report schema version `1` are
 unchanged even though action and output meanings have changed. Update consumers
 accordingly. `--check` detects changed expected bytes; pass `--overwrite` to
@@ -663,7 +382,7 @@ regenerate. PocKit does not edit installed bundles or remove obsolete files.
 
 | Mode | Output |
 | --- | --- |
-| Default terminal | Inline ViewKit panels for live progress, result counts, configuration paths, warnings, and host installation instructions; no successful-entry list |
+| Default terminal | Inline ViewKit panels for live progress, result counts, configuration paths, warnings, and Pi installation instructions; no successful-entry list |
 | Fetch / generation | Progress by finished sources / written artifacts (preflight for dry runs), not byte counts |
 | 100% | Processing finished; individual sources may have failed, so inspect warnings and the exit code |
 | `--json` | Complete plans, outcomes, paths, counts; stdout free of progress and panels; diagnostics remain plain text on stderr |
