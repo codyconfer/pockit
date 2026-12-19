@@ -30,8 +30,8 @@ pockit config schema [--out FILE] [--overwrite]
 pockit sources
 pockit skills  # edit skills.json in $EDITOR
 pockit skills list|get NAME|add NAME|update NAME|delete NAME
-pockit pi plan [--out FILE] [--extension PACKAGE] [--skills BUNDLE]
-pockit pi apply --plan FILE
+pockit setup pi plan [--out FILE] [--extension PACKAGE] [--skills BUNDLE]
+pockit setup pi apply --plan FILE
 pockit sources kinds [--json]
 pockit sources validate|plan; pockit fetch [--skill NAME] [--json]
 pockit skills generate [--skill NAME] [--out DIR] [output options]

@@ -89,7 +89,7 @@ func runPi(ctx context.Context, command, planPath, skillPath string, extensions 
 			uiadapter.Warning(errOut, err.Error(), true)
 			return Partial
 		}
-		fmt.Fprintf(out, "Plan saved to %s\nPi home: %s\nSnapshot SHA-256: %s\nThis deletes all Pi settings, sessions, packages, and state. Apply with: pockit pi apply --plan %s\n", planPath, plan.PiHome, plan.Snapshot, planPath)
+		fmt.Fprintf(out, "Plan saved to %s\nPi home: %s\nSnapshot SHA-256: %s\nThis deletes all Pi settings, sessions, packages, and state. Apply with: pockit setup pi apply --plan %s\n", planPath, plan.PiHome, plan.Snapshot, planPath)
 		return Success
 	}
 	if planPath == "" || skillPath != "" || extensions != nil {

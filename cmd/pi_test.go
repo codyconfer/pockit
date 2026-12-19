@@ -37,7 +37,7 @@ func TestPiResetPlanAndApply(t *testing.T) {
 	}
 	planPath := filepath.Join(home, "plan.json")
 	var out, diag bytes.Buffer
-	if code := Run(context.Background(), []string{"pi", "plan", "--out", planPath, "--extension", "npm:override", "--extension", "npm:second"}, &out, &diag); code != Success {
+	if code := Run(context.Background(), []string{"setup", "pi", "plan", "--out", planPath, "--extension", "npm:override", "--extension", "npm:second"}, &out, &diag); code != Success {
 		t.Fatalf("plan code=%d: %s", code, diag.String())
 	}
 	plan, err := os.ReadFile(planPath)
@@ -50,7 +50,7 @@ func TestPiResetPlanAndApply(t *testing.T) {
 	}
 	out.Reset()
 	diag.Reset()
-	if code := RunWithInput(context.Background(), []string{"pi", "apply", "--plan", planPath}, strings.NewReader("no\n"), &out, &diag); code != Refused {
+	if code := RunWithInput(context.Background(), []string{"setup", "pi", "apply", "--plan", planPath}, strings.NewReader("no\n"), &out, &diag); code != Refused {
 		t.Fatalf("unconfirmed apply code=%d: %s", code, diag.String())
 	}
 	if got, err := os.ReadFile(filepath.Join(piHome, "settings.json")); err != nil || string(got) != "changed" {
@@ -70,7 +70,7 @@ func TestPiResetPlanAndApply(t *testing.T) {
 	t.Setenv("PATH", bin)
 	out.Reset()
 	diag.Reset()
-	if code := RunWithInput(context.Background(), []string{"pi", "apply", "--plan", planPath}, strings.NewReader("RESET\n"), &out, &diag); code != Success {
+	if code := RunWithInput(context.Background(), []string{"setup", "pi", "apply", "--plan", planPath}, strings.NewReader("RESET\n"), &out, &diag); code != Success {
 		t.Fatalf("confirmed apply code=%d stdout=%s stderr=%s", code, out.String(), diag.String())
 	}
 	if _, err := os.Lstat(piHome); !os.IsNotExist(err) {

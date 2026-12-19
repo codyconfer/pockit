@@ -109,12 +109,12 @@ For normal commands, PocKit reads the catalog from sibling `sources.json`, skill
 | `config init --overwrite` | Reset all three files to bundled defaults |
 | `config schema` | Raw JSON stdout, or `--out FILE`; works even with invalid installed config |
 | Config file writes | Refuse existing files without `--overwrite`; refuse symlinks/nonregular destinations; atomic per file, not across both files |
-| `pi plan` / `pi apply --plan FILE` | Plan then perform a guarded full `~/.pi` removal, reinstall Pi, then configured packages |
+| `setup pi plan` / `setup pi apply --plan FILE` | Plan then perform a guarded full `~/.pi` removal, reinstall Pi, then configured packages |
 
 Custom skills normally need a matching graph; a skill with no parents uses
 `{"my-skill": []}`. The exported schema describes sources, not inheritance.
 
-The optional `pi` section configures extensions and an optional generated skills package for the destructive reset workflow. Repeated `--extension PACKAGE` flags on `pockit pi plan` replace the configured extension list; `--skills PATH` overrides the configured skills path. The reset plan records a full `.pi` tree fingerprint, package selections, and a fixed Pi `@latest` npm package. Apply prompts for the literal `RESET` only if the tree differs from the plan, rechecks before deleting, then removes all of `.pi`, installs Pi with npm scripts disabled, and installs configured extensions and skills with `pi install`. Review the plan and make sure selected packages and the skill path are trusted; the reset is destructive, and a failure after removal can leave Pi partially reinstalled.
+The optional `pi` section configures extensions and an optional generated skills package for the destructive reset workflow. Repeated `--extension PACKAGE` flags on `pockit setup pi plan` replace the configured extension list; `--skills PATH` overrides the configured skills path. The reset plan records a full `.pi` tree fingerprint, package selections, and a fixed Pi `@latest` npm package. Apply prompts for the literal `RESET` only if the tree differs from the plan, rechecks before deleting, then removes all of `.pi`, installs Pi with npm scripts disabled, and installs configured extensions and skills with `pi install`. Review the plan and make sure selected packages and the skill path are trusted; the reset is destructive, and a failure after removal can leave Pi partially reinstalled.
 
 Validation rejects external schema references without making network requests.
 It also rejects unknown skills or parents, cycles, duplicate parents, malformed
