@@ -13,6 +13,7 @@ type commandOutput struct {
 	out, errOut    io.Writer
 	title          string
 	machine, plain bool
+	showInactive   bool
 	progress       *uiadapter.Progress
 }
 
@@ -54,7 +55,7 @@ func (o *commandOutput) browse(ctx context.Context, report any) {
 	if !ok || ctx.Err() != nil {
 		return
 	}
-	if err := uiadapter.BrowseReport(ctx, o.in, o.out, reportSections(report), width, height); err != nil {
+	if err := uiadapter.BrowseReport(ctx, o.in, o.out, reportSections(report), width, height, o.showInactive); err != nil {
 		o.warn("report viewer: " + err.Error())
 	}
 }

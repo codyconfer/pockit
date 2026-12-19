@@ -45,7 +45,7 @@ func TestProgressWriteError(t *testing.T) {
 func TestStyledProgress(t *testing.T) {
 	var out bytes.Buffer
 	p := &Progress{out: &out, title: "sources / fetch", total: 2, done: 1}
-	p.inline = newInline(nil, &out, true, p.meter)
+	p.inline = newInline(nil, &out, true, p.inlineStyle())
 	if err := p.Finish(false); err != nil {
 		t.Fatal(err)
 	}

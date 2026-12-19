@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	"github.com/codyconfer/viewkit/deck"
-	"github.com/codyconfer/viewkit/layout"
 	"github.com/codyconfer/viewkit/panels"
+	"github.com/codyconfer/viewkit/theme"
 )
 
 // Progress translates command progress into either a ViewKit workflow panel
@@ -17,15 +17,16 @@ type Progress struct {
 	title       string
 	inline      *deck.Inline
 	live        bool
+	tone        panelTone
 	done, total int
 	err         error
 }
 
 func NewProgress(in io.Reader, out io.Writer, title string, plain bool) *Progress {
-	p := &Progress{out: out, title: title, total: 1}
+	p := &Progress{out: out, title: title, tone: working, total: 1}
 	if PanelsEnabled(out, plain) {
 		p.live = terminalInput(in)
-		p.inline = newInline(in, out, !p.live, p.meter)
+		p.inline = newInline(in, out, !p.live, p.inlineStyle())
 	}
 	if p.live {
 		p.drawPanel("Working")
@@ -42,8 +43,10 @@ func (p *Progress) Update(done, total int) {
 
 func (p *Progress) Finish(success bool) error {
 	status := "Incomplete"
+	p.tone = review
 	if success {
 		status = "Complete"
+		p.tone = complete
 		p.done, p.total = 1, 1
 	}
 	if p.inline != nil {
@@ -69,11 +72,15 @@ func (p *Progress) drawPanel(status string) {
 	}
 }
 
-func (p *Progress) meter(f layout.Frame) string {
-	width := min(panels.MeterWidth(f.Width, 28), max(0, f.Width-6))
-	return panels.Meter(f.Theme(), float64(p.percent())/100, width)
+func (p *Progress) inlineStyle() inlineStyle {
+	return inlineStyle{tone: func() panelTone { return p.tone }, meter: p.meter}
+}
+
+func (p *Progress) meter(panelWidth int, th theme.Theme) string {
+	width := min(panels.MeterWidth(panelWidth, 28), max(0, panelWidth-6))
+	return panels.Meter(th, float64(p.percent())/100, width)
 }
 
 func Warning(out io.Writer, message string, plain bool) {
-	_ = WritePanel(out, "POCKIT · Warning", []string{"warning: " + message}, plain)
+	_ = writePanel(out, "POCKIT · Warning", []string{"warning: " + message}, plain, review)
 }

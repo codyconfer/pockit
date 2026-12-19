@@ -12,6 +12,7 @@ import (
 	"github.com/codyconfer/viewkit/console"
 	"github.com/codyconfer/viewkit/deck"
 	"github.com/codyconfer/viewkit/layout"
+	"github.com/codyconfer/viewkit/theme"
 )
 
 const (
@@ -49,8 +50,12 @@ func terminalSize(out io.Writer) (width, height int, ok bool) {
 // WritePanel appends a ViewKit panel. Plain and redirected output retain the
 // caller's line-oriented format, without a panel title.
 func WritePanel(out io.Writer, title string, lines []string, plain bool) error {
+	return writePanel(out, title, lines, plain, neutral)
+}
+
+func writePanel(out io.Writer, title string, lines []string, plain bool, tone panelTone) error {
 	if PanelsEnabled(out, plain) {
-		return newInline(nil, out, true, nil).Panel(title, lines...)
+		return newInline(nil, out, true, inlineStyle{tone: func() panelTone { return tone }}).Panel(title, lines...)
 	}
 	for _, line := range lines {
 		if _, err := fmt.Fprintln(out, safeText(line)); err != nil {
@@ -60,20 +65,42 @@ func WritePanel(out io.Writer, title string, lines []string, plain bool) error {
 	return nil
 }
 
-// newInline adapts PocKit's width and NO_COLOR policies. ViewKit owns text
-// preparation, rendering and any cursor movement for these workflow panels.
-func newInline(in io.Reader, out io.Writer, appendOnly bool, extra func(layout.Frame) string) *deck.Inline {
-	color := colorEnabled(out)
+type inlineStyle struct {
+	tone  func() panelTone
+	meter func(int, theme.Theme) string
+}
+
+// newInline adapts Pockit's width and NO_COLOR policies. ViewKit owns text
+// preparation, layout, and any cursor movement for these workflow panels.
+func newInline(in io.Reader, out io.Writer, appendOnly bool, style inlineStyle) *deck.Inline {
+	t := newTerminalTheme(colorEnabled(out))
 	return deck.NewInline(deck.InlineSpec{
-		Input: in, Output: out, Width: maxPanelWidth - 4, AppendOnly: appendOnly,
+		Input: in, Output: out, UI: t.scope, Width: maxPanelWidth - 4, AppendOnly: appendOnly,
 		Render: func(p deck.InlinePanel) string {
-			f := layout.Frame{Width: p.Width}
-			if extra != nil {
-				p.Lines = append(p.Lines, extra(f))
+			tone := neutral
+			if style.tone != nil {
+				tone = style.tone()
 			}
-			return withColor(f.CellBox(strings.Join(strings.Fields(p.Title), " "), p.Lines...), color)
+			return renderInlinePanel(t, p, tone, style.meter)
 		},
 	})
+}
+
+func renderInlinePanel(t terminalTheme, p deck.InlinePanel, tone panelTone, meter func(int, theme.Theme) string) string {
+	f := layout.Frame{Width: p.Width, UI: t.scope}
+	lines := p.Lines
+	if tone != neutral && len(lines) > 0 {
+		lines = append([]string(nil), lines...)
+		// Emphasize the progress status or the first row of a diagnostic.
+		row, _, _ := strings.Cut(lines[0], "\n")
+		lines[0] = t.emphasis(tone).Render(row) + lines[0][len(row):]
+	}
+	if meter != nil {
+		th := f.Theme()
+		th.Accent = t.emphasis(tone)
+		lines = append(lines, meter(f.Width, th))
+	}
+	return t.shade(f.CellBox(strings.Join(strings.Fields(p.Title), " "), lines...), tone)
 }
 
 // safeText protects plain output and the report browser. deck.Inline handles
@@ -89,11 +116,4 @@ func safeText(s string) string {
 
 func colorEnabled(out io.Writer) bool {
 	return console.Detect(out).ANSI && os.Getenv("NO_COLOR") == ""
-}
-
-func withColor(text string, color bool) string {
-	if !color {
-		return ansi.Strip(text)
-	}
-	return text
 }

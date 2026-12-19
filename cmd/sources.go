@@ -27,17 +27,18 @@ func newKindsCommand() *cobra.Command {
 
 func newSourceAction(name, short string) *cobra.Command {
 	var in inputFlags
-	var machine, plain bool
+	var machine, plain, showInactive bool
 	var opts fetching.Options
 	cmd := &cobra.Command{
 		Use: name, Short: short, Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			o := commandOutput{in: cmd.InOrStdin(), out: cmd.OutOrStdout(), errOut: cmd.ErrOrStderr(), title: name, machine: machine, plain: plain}
+			o := commandOutput{in: cmd.InOrStdin(), out: cmd.OutOrStdout(), errOut: cmd.ErrOrStderr(), title: name, machine: machine, plain: plain, showInactive: showInactive}
 			return result(runSources(cmd.Context(), name, in, opts, &o))
 		},
 	}
 	in.bindCobra(cmd)
 	bindOutputFlags(cmd, &machine, &plain)
+	cmd.Flags().BoolVar(&showInactive, "show-inactive-panels", false, "show compact previews of inactive report panels")
 	if name == "fetch" {
 		flags := cmd.Flags()
 		flags.IntVar(&opts.Concurrency, "concurrency", fetching.MaxConcurrency, "workers (1..8)")

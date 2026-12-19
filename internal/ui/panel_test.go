@@ -10,7 +10,7 @@ import (
 
 func TestInlinePanelSanitizesInput(t *testing.T) {
 	var out bytes.Buffer
-	if err := newInline(nil, &out, true, nil).Panel("Title\n\x1b[2Jinjected", "bad\x1b[31m source\x07\x1b[0m"); err != nil {
+	if err := newInline(nil, &out, true, inlineStyle{}).Panel("Title\n\x1b[2Jinjected", "bad\x1b[31m source\x07\x1b[0m"); err != nil {
 		t.Fatal(err)
 	}
 	panel := out.String()
