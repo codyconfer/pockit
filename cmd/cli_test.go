@@ -1,4 +1,4 @@
-package cli
+package cmd
 
 import (
 	"bytes"
@@ -17,13 +17,20 @@ func TestDispatchErrorsAndHelp(t *testing.T) {
 		out  string
 		diag string
 	}{
-		{"missing subcommand", []string{"sources"}, Invalid, "", "Usage (flags follow the command):"},
-		{"unknown subcommand", []string{"skills", "unknown", "--json"}, Invalid, "json", "unknown command"},
-		{"flag before JSON", []string{"sources", "plan", "--out", "--json=true"}, Invalid, "json", "flag provided but not defined: -out"},
-		{"fetch flag on generate", []string{"skills", "generate", "--refresh"}, Invalid, "", "flag provided but not defined: -refresh"},
-		{"kinds flags", []string{"sources", "kinds", "--json=true"}, Invalid, "", "sources kinds accepts only --json"},
+		{"missing subcommand", []string{"sources"}, Invalid, "", "sources requires a subcommand"},
+		{"unknown subcommand", []string{"skills", "unknown"}, Invalid, "", `unknown command "unknown"`},
+		{"unknown subcommand with JSON", []string{"skills", "unknown", "--json"}, Invalid, "json", "unknown flag: --json"},
+		{"flag before JSON", []string{"sources", "plan", "--out", "--json=true"}, Invalid, "json", "unknown flag: --out"},
+		{"fetch flag on generate", []string{"skills", "generate", "--refresh"}, Invalid, "", "unknown flag: --refresh"},
+		{"JSON reset to false", []string{"sources", "plan", "--bogus", "--json", "--json=false"}, Invalid, "", "unknown flag: --bogus"},
+		{"JSON after terminator is positional", []string{"sources", "plan", "--", "--json"}, Invalid, "", `unknown command "--json"`},
+		{"parsed JSON ignores flag-like role value", []string{"sources", "plan", "--json", "--role", "--json=false", "extra"}, Invalid, "json", `unknown command "extra" for "pockit sources plan"`},
+		{"early JSON ignores flag-like role value", []string{"sources", "plan", "--bogus", "--role", "--json"}, Invalid, "", "unknown flag: --bogus"},
+		{"bare Pi shows help", []string{"pi"}, Success, "Manage Pi setup", ""},
+		{"reset requires plan", []string{"pi", "reset-apply"}, Invalid, "", `required flag(s) "plan" not set`},
+		{"blank reset extension", []string{"pi", "reset-plan", "--extension", " "}, Invalid, "", "extension cannot be empty"},
 		{"input requires explicit files", []string{"input", "--json"}, Invalid, "json", "input requires --sources FILE and --roles FILE"},
-		{"input help stays text", []string{"input", "--json", "--help"}, Success, "Usage of pockit:", ""},
+		{"input uses Cobra help", []string{"input", "--json", "--help"}, Success, "Generate from explicit input files", ""},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			var out, diag bytes.Buffer
@@ -46,6 +53,28 @@ func TestDispatchErrorsAndHelp(t *testing.T) {
 				t.Fatalf("stdout=%q want %q", &out, test.out)
 			}
 		})
+	}
+}
+
+func TestCobraHelpAndFreshCommandTree(t *testing.T) {
+	var helpOut, helpErr bytes.Buffer
+	if code := Run(context.Background(), []string{"--help"}, &helpOut, &helpErr); code != Success {
+		t.Fatalf("help exit=%d stderr=%q", code, helpErr.String())
+	}
+	if !bytes.HasPrefix(helpOut.Bytes(), []byte("PocKit: offline catalog")) {
+		t.Fatalf("unexpected help: %q", helpOut.String())
+	}
+	for _, test := range []struct {
+		args    []string
+		machine bool
+	}{
+		{[]string{"sources", "kinds", "--json=true"}, true},
+		{[]string{"sources", "kinds"}, false},
+	} {
+		var out, diag bytes.Buffer
+		if code := Run(context.Background(), test.args, &out, &diag); code != Success || json.Valid(out.Bytes()) != test.machine {
+			t.Fatalf("%v exit=%d stdout=%q stderr=%q", test.args, code, &out, &diag)
+		}
 	}
 }
 

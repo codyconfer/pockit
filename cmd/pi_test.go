@@ -1,4 +1,4 @@
-package cli
+package cmd
 
 import (
 	"bytes"
@@ -37,7 +37,7 @@ func TestPiResetPlanAndApply(t *testing.T) {
 	}
 	planPath := filepath.Join(home, "reset-plan.json")
 	var out, diag bytes.Buffer
-	if code := Run(context.Background(), []string{"pi", "reset-plan", "--out", planPath, "--extension", "npm:override"}, &out, &diag); code != Success {
+	if code := Run(context.Background(), []string{"pi", "reset-plan", "--out", planPath, "--extension", "npm:override", "--extension", "npm:second"}, &out, &diag); code != Success {
 		t.Fatalf("plan code=%d: %s", code, diag.String())
 	}
 	plan, err := os.ReadFile(planPath)
@@ -77,7 +77,7 @@ func TestPiResetPlanAndApply(t *testing.T) {
 		t.Fatalf("Pi home was not removed: %v", err)
 	}
 	calls, err := os.ReadFile(logPath)
-	if err != nil || !strings.Contains(string(calls), "npm install --global --ignore-scripts @earendil-works/pi-coding-agent@latest") || !strings.Contains(string(calls), "pi install npm:override") || !strings.Contains(string(calls), "pi install /tmp/skills-bundle") {
+	if err != nil || !strings.Contains(string(calls), "npm install --global --ignore-scripts @earendil-works/pi-coding-agent@latest") || !strings.Contains(string(calls), "pi install npm:override") || !strings.Contains(string(calls), "pi install npm:second") || !strings.Contains(string(calls), "pi install /tmp/skills-bundle") {
 		t.Fatalf("wrong install sequence %q: %v", calls, err)
 	}
 }

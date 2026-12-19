@@ -1,9 +1,8 @@
-package cli
+package cmd
 
 import (
 	"context"
 	"errors"
-	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -14,41 +13,54 @@ import (
 	"github.com/codyconfer/pockit/internal/config"
 	piSetup "github.com/codyconfer/pockit/internal/setup/pi"
 	uiadapter "github.com/codyconfer/pockit/internal/ui"
+	"github.com/spf13/cobra"
 )
 
-type stringList []string
-
-func (s *stringList) String() string { return strings.Join(*s, ",") }
-func (s *stringList) Set(value string) error {
-	if strings.TrimSpace(value) == "" {
-		return fmt.Errorf("extension cannot be empty")
+func newPiCommand() *cobra.Command {
+	cmd := &cobra.Command{
+		Use: "pi", Short: "Manage Pi setup", Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error { return cmd.Help() },
 	}
-	*s = append(*s, value)
-	return nil
+	cmd.AddCommand(newResetPlanCommand(), newResetApplyCommand())
+	return cmd
 }
 
-func runPi(ctx context.Context, args []string, in io.Reader, out, errOut io.Writer) int {
-	if len(args) == 0 || args[0] == "--help" || args[0] == "help" {
-		fmt.Fprintln(out, "Usage: pockit pi reset-plan [--out FILE] [--extension PACKAGE] [--skills BUNDLE]\n       pockit pi reset-apply [--plan FILE]")
-		return Success
-	}
-	command := args[0]
-	if command != "reset-plan" && command != "reset-apply" {
-		uiadapter.Warning(errOut, "unknown pi command", true)
-		return Invalid
-	}
-	f := flag.NewFlagSet("pi "+command, flag.ContinueOnError)
-	f.SetOutput(io.Discard)
+func newResetPlanCommand() *cobra.Command {
 	var planPath, skillPath string
-	var extensions stringList
-	f.StringVar(&planPath, "out", "", "plan file output (reset-plan)")
-	f.StringVar(&planPath, "plan", "", "plan file input (reset-apply)")
-	f.StringVar(&skillPath, "skills", "", "skill package path override")
-	f.Var(&extensions, "extension", "extension package to install; repeat to override configured extensions")
-	if err := f.Parse(args[1:]); err != nil || f.NArg() != 0 {
-		uiadapter.Warning(errOut, "invalid Pi reset options", true)
-		return Invalid
+	var extensions []string
+	cmd := &cobra.Command{
+		Use: "reset-plan", Short: "Create a guarded Pi reset plan", Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			for _, extension := range extensions {
+				if strings.TrimSpace(extension) == "" {
+					return errors.New("extension cannot be empty")
+				}
+			}
+			return result(runPi(cmd.Context(), "reset-plan", planPath, skillPath, extensions, cmd.InOrStdin(), cmd.OutOrStdout(), cmd.ErrOrStderr()))
+		},
 	}
+	cmd.Flags().StringVar(&planPath, "out", "", "plan file output")
+	cmd.Flags().StringVar(&skillPath, "skills", "", "skill package path override")
+	cmd.Flags().StringArrayVar(&extensions, "extension", nil, "extension package to install; repeat to override configured extensions")
+	return cmd
+}
+
+func newResetApplyCommand() *cobra.Command {
+	var planPath string
+	cmd := &cobra.Command{
+		Use: "reset-apply", Short: "Apply a guarded Pi reset", Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			return result(runPi(cmd.Context(), "reset-apply", planPath, "", nil, cmd.InOrStdin(), cmd.OutOrStdout(), cmd.ErrOrStderr()))
+		},
+	}
+	cmd.Flags().StringVar(&planPath, "plan", "", "plan file input")
+	if err := cmd.MarkFlagRequired("plan"); err != nil {
+		panic(err) // The flag is registered immediately above.
+	}
+	return cmd
+}
+
+func runPi(ctx context.Context, command, planPath, skillPath string, extensions []string, in io.Reader, out, errOut io.Writer) int {
 	if command == "reset-plan" {
 		settings, err := config.LoadPi()
 		if err != nil {

@@ -396,7 +396,11 @@ scrollback when the command finishes. Progress panels distinguish complete and
 incomplete runs; 100% measures processing, not source availability. Help and
 `config schema` output remain plain text and raw JSON, respectively.
 
-Run `pockit` for help. Fetch commands authorize collection; generation commands
+Run `pockit` for help, or append `--help` to a subcommand for its flags. Use
+`--` for long flags (for example, `--json`). For Pi reset, use `reset-plan --out`
+to write a plan and `reset-apply --plan` to read it.
+
+Fetch commands authorize collection; generation commands
 write offline output. Pass `--overwrite` to allow replacement or `--dry-run` to
 preview. Commands do not ask for interactive confirmation. You can cancel an
 operation, but completed writes may remain under the partial-write rules.
@@ -404,17 +408,20 @@ operation, but completed writes may remain under the partial-write rules.
 ## Architecture and verification
 
 ```text
-cli → internal/app session → catalog / inheritance / planning
-                          → fetching / cache / skills
-ui  → progress rendering (no domain rendering dependency)
+main.go → cmd → internal/app session → catalog / inheritance / planning
+                                     → fetching / cache / skills
+              → internal/ui (terminal rendering)
 ```
 
-Each command resolves one plan and passes it directly to fetching or generation.
+The module root is the only executable package, so `go install` names the binary
+`pockit`. The Cobra commands, flags, CLI handlers, and tests live in `cmd/`;
+domain logic stays under `internal/`.
+Catalog workflows pass their resolved plans directly to fetching or generation.
 Tests use temporary directories, fixture catalogs, and local HTTP servers through
 a test-only transport. There is no production flag to disable network policy.
 
 ```sh
-test -z "$(gofmt -l main.go data internal integration)"
+test -z "$(gofmt -l main.go cmd data internal integration)"
 go vet ./...
 go test ./...
 go test -race ./...

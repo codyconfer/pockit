@@ -1,4 +1,4 @@
-package cli
+package cmd
 
 import (
 	"encoding/json"
@@ -12,18 +12,6 @@ type commandOutput struct {
 	title          string
 	machine, plain bool
 	progress       *uiadapter.Progress
-}
-
-func newCommandOutput(title string, args []string, out, errOut io.Writer) *commandOutput {
-	o := &commandOutput{out: out, errOut: errOut, title: title}
-	// Select JSON for errors even if parsing fails before reaching --json.
-	for _, arg := range args {
-		if arg == "--json" || arg == "--json=true" {
-			o.machine = true
-			break
-		}
-	}
-	return o
 }
 
 func (o *commandOutput) warn(message string) {

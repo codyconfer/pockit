@@ -4,10 +4,11 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY main.go ./
+COPY cmd ./cmd
 COPY data ./data
 COPY internal ./internal
 COPY integration ./integration
-RUN test -z "$(gofmt -l main.go data internal integration)" \
+RUN test -z "$(gofmt -l main.go cmd data internal integration)" \
     && go vet ./... \
     && go test ./... \
     && go test -race ./... \

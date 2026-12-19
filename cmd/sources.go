@@ -1,4 +1,4 @@
-package cli
+package cmd
 
 import (
 	"context"
@@ -10,29 +10,53 @@ import (
 	"github.com/codyconfer/pockit/internal/fetching"
 	"github.com/codyconfer/pockit/internal/sourcekind"
 	uiadapter "github.com/codyconfer/pockit/internal/ui"
+	"github.com/spf13/cobra"
 )
 
-func runSources(ctx context.Context, command string, args []string, out, errOut io.Writer) int {
-	switch command {
-	case "kinds":
-		return listKinds(args, out, errOut)
-	case "validate", "plan", "fetch":
-	default:
-		return unknownCommand(args, out, errOut)
+func newSourcesCommand() *cobra.Command {
+	cmd := commandGroup("sources", "Validate, plan, and fetch sources")
+	var machine bool
+	kinds := &cobra.Command{
+		Use: "kinds", Short: "List supported source kinds", Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			return result(listKinds(machine, cmd.OutOrStdout(), cmd.ErrOrStderr()))
+		},
 	}
+	kinds.Flags().BoolVar(&machine, "json", false, "output JSON")
+	cmd.AddCommand(kinds,
+		newSourceAction("validate", "Validate sources"),
+		newSourceAction("plan", "Plan source collection"),
+		newSourceAction("fetch", "Fetch sources"),
+	)
+	return cmd
+}
 
-	o := newCommandOutput("sources / "+command, args, out, errOut)
+func newSourceAction(name, short string) *cobra.Command {
 	var in inputFlags
-	f := newCommandFlags(&in, o)
+	var machine, plain bool
 	var opts fetching.Options
-	if command == "fetch" {
-		f.IntVar(&opts.Concurrency, "concurrency", fetching.MaxConcurrency, "workers (1..8)")
-		f.DurationVar(&opts.Timeout, "timeout", 30*time.Second, "per-source request timeout")
-		f.Int64Var(&opts.MaxBytes, "max-bytes", 8<<20, "maximum bytes per response")
-		f.BoolVar(&opts.Refresh, "refresh", false, "explicitly recollect cached successes")
+	cmd := &cobra.Command{
+		Use: name, Short: short, Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			o := commandOutput{out: cmd.OutOrStdout(), errOut: cmd.ErrOrStderr(), title: "sources / " + name, machine: machine, plain: plain}
+			return result(runSources(cmd.Context(), name, in, opts, &o))
+		},
 	}
-	if ok, code := f.parse(args, o); !ok {
-		return code
+	in.bindCobra(cmd)
+	bindOutputFlags(cmd, &machine, &plain)
+	if name == "fetch" {
+		flags := cmd.Flags()
+		flags.IntVar(&opts.Concurrency, "concurrency", fetching.MaxConcurrency, "workers (1..8)")
+		flags.DurationVar(&opts.Timeout, "timeout", 30*time.Second, "per-source request timeout")
+		flags.Int64Var(&opts.MaxBytes, "max-bytes", 8<<20, "maximum bytes per response")
+		flags.BoolVar(&opts.Refresh, "refresh", false, "explicitly recollect cached successes")
+	}
+	return cmd
+}
+
+func runSources(ctx context.Context, command string, in inputFlags, opts fetching.Options, o *commandOutput) int {
+	if command != "validate" && command != "plan" && command != "fetch" {
+		return o.fail(fmt.Errorf("unknown command"), Invalid)
 	}
 	if command == "fetch" && (opts.Concurrency < 1 || opts.Concurrency > fetching.MaxConcurrency || opts.Timeout <= 0 || opts.MaxBytes <= 0) {
 		return o.fail(fmt.Errorf("fetch bounds must be positive; concurrency must be 1..8"), Invalid)
@@ -80,15 +104,7 @@ func runSources(ctx context.Context, command string, args []string, out, errOut 
 	return Success
 }
 
-func listKinds(args []string, out, errOut io.Writer) int {
-	machine := false
-	for _, arg := range args {
-		if arg != "--json" {
-			uiadapter.Warning(errOut, "sources kinds accepts only --json", true)
-			return Invalid
-		}
-		machine = true
-	}
+func listKinds(machine bool, out, errOut io.Writer) int {
 	kinds := sourcekind.Kinds()
 	if machine {
 		if err := json.NewEncoder(out).Encode(kinds); err != nil {

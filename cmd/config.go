@@ -1,10 +1,8 @@
-package cli
+package cmd
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
-	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -14,10 +12,43 @@ import (
 	"github.com/codyconfer/pockit/data"
 	"github.com/codyconfer/pockit/internal/config"
 	uiadapter "github.com/codyconfer/pockit/internal/ui"
+	"github.com/spf13/cobra"
 )
 
-func runConfig(args []string, out, errOut io.Writer) int {
-	if len(args) == 1 && args[0] == "--clear" {
+func newConfigCommand() *cobra.Command {
+	var clear bool
+	cmd := &cobra.Command{
+		Use:   "config",
+		Short: "Manage configuration",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			return result(runConfig("", clear, "", false, false, false, cmd.OutOrStdout(), cmd.ErrOrStderr()))
+		},
+	}
+	cmd.Flags().BoolVar(&clear, "clear", false, "restore bundled default configuration")
+	cmd.AddCommand(newConfigAction("init", "Install default configuration"), newConfigAction("schema", "Export the catalog schema"))
+	return cmd
+}
+
+func newConfigAction(name, short string) *cobra.Command {
+	var overwrite, machine, plain bool
+	var output string
+	cmd := &cobra.Command{
+		Use: name, Short: short, Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			return result(runConfig(name, false, output, overwrite, machine, plain, cmd.OutOrStdout(), cmd.ErrOrStderr()))
+		},
+	}
+	bindOutputFlags(cmd, &machine, &plain)
+	cmd.Flags().BoolVar(&overwrite, "overwrite", false, "replace existing regular files")
+	if name == "schema" {
+		cmd.Flags().StringVar(&output, "out", "", "write schema to a file instead of stdout")
+	}
+	return cmd
+}
+
+func runConfig(command string, clear bool, output string, overwrite, machine, plain bool, out, errOut io.Writer) int {
+	if command == "" && clear {
 		paths, err := config.Install(true)
 		if err != nil {
 			uiadapter.Warning(errOut, err.Error(), false)
@@ -26,7 +57,7 @@ func runConfig(args []string, out, errOut io.Writer) int {
 		fmt.Fprintf(out, "Restored default config at %s\n", paths[0])
 		return Success
 	}
-	if len(args) == 0 {
+	if command == "" {
 		editor := strings.Fields(os.Getenv("EDITOR"))
 		if len(editor) == 0 {
 			fmt.Fprintln(errOut, "EDITOR is not set; set it to your preferred text editor")
@@ -41,43 +72,15 @@ func runConfig(args []string, out, errOut io.Writer) int {
 			}
 		}
 		if err == nil {
-			command := exec.Command(editor[0], append(editor[1:], path)...)
-			command.Stdin, command.Stdout, command.Stderr = os.Stdin, os.Stdout, os.Stderr
-			err = command.Run()
+			cmd := exec.Command(editor[0], append(editor[1:], path)...)
+			cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+			err = cmd.Run()
 		}
 		if err != nil {
 			uiadapter.Warning(errOut, fmt.Sprintf("edit config: %v", err), false)
 			return Partial
 		}
 		return Success
-	}
-	if args[0] != "init" && args[0] != "schema" {
-		fmt.Fprintln(errOut, "usage: pockit config [--clear] | init|schema [--out FILE] [--overwrite]")
-		return Invalid
-	}
-	command := args[0]
-	f := flag.NewFlagSet("config "+command, flag.ContinueOnError)
-	var help bytes.Buffer
-	f.SetOutput(&help)
-	var output string
-	var overwrite, machine, plain bool
-	f.BoolVar(&overwrite, "overwrite", false, "replace existing regular files")
-	f.BoolVar(&machine, "json", false, "machine-readable output (schema is always JSON)")
-	f.BoolVar(&plain, "plain", false, "disable styling")
-	if command == "schema" {
-		f.StringVar(&output, "out", "", "write schema to a file instead of stdout")
-	}
-	if err := f.Parse(args[1:]); err != nil {
-		if errors.Is(err, flag.ErrHelp) {
-			fmt.Fprint(out, help.String())
-			return Success
-		}
-		uiadapter.Warning(errOut, err.Error(), plain || machine)
-		return Invalid
-	}
-	if f.NArg() != 0 {
-		uiadapter.Warning(errOut, "unexpected positional arguments", plain || machine)
-		return Invalid
 	}
 	fail := func(err error) int {
 		uiadapter.Warning(errOut, err.Error(), plain || machine)
@@ -98,12 +101,15 @@ func runConfig(args []string, out, errOut io.Writer) int {
 			return fail(err)
 		}
 		paths = []string{output}
-	} else {
+	} else if command == "init" {
 		var err error
 		paths, err = config.Install(overwrite)
 		if err != nil {
 			return fail(err)
 		}
+	} else {
+		uiadapter.Warning(errOut, "unknown config command", true)
+		return Invalid
 	}
 	if machine {
 		if err := json.NewEncoder(out).Encode(map[string]any{"version": 1, "ok": true, "paths": paths}); err != nil {

@@ -1,4 +1,4 @@
-package cli
+package cmd
 
 import (
 	"bytes"
@@ -51,7 +51,11 @@ func TestConfigCommands(t *testing.T) {
 	run([]string{"config", "init", "--overwrite"}, Success)
 	run([]string{"sources", "validate", "--json"}, Success)
 	t.Setenv("EDITOR", "")
-	for _, args := range [][]string{{"config"}, {"config", "absent"}, {"config", "init", "--out", path}, {"config", "schema", "extra"}, {"config", "schema", "--absent"}} {
+	for _, args := range [][]string{
+		{"config"}, {"config", "absent"}, {"config", "init", "--out", path},
+		{"config", "schema", "extra"}, {"config", "schema", "--absent"},
+		{"config", "--clear", "init"}, {"config", "schema", "--clear"},
+	} {
 		run(args, Invalid)
 	}
 	for _, command := range []string{"init", "schema"} {

@@ -1,50 +1,55 @@
-package cli
+package cmd
 
 import (
 	"context"
 	"errors"
-	"flag"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 
 	"github.com/codyconfer/pockit/internal/skills"
 	uiadapter "github.com/codyconfer/pockit/internal/ui"
+	"github.com/spf13/cobra"
 )
 
-func runGenerate(ctx context.Context, args []string, adhoc bool, out, errOut io.Writer) int {
-	o := newCommandOutput("skills / generate", args, out, errOut)
+func newSkillsCommand() *cobra.Command {
+	cmd := commandGroup("skills", "Generate skill bundles")
+	cmd.AddCommand(newGenerateCommand("generate", "Generate a skill bundle", false))
+	return cmd
+}
+
+func newGenerateCommand(name, short string, adhoc bool) *cobra.Command {
 	var in inputFlags
 	var opts skills.Options
-	var install bool
-	f := newCommandFlags(&in, o)
-	f.StringVar(&opts.Out, "out", "", "output directory (default: user data/pockit/pi-package for Pi output, otherwise private temp; required for --check)")
-	f.BoolVar(&opts.PiExtension, "pi-extension", false, "include a Pi extension package and installation instructions")
-	f.StringVar(&opts.PackageName, "package-name", "", "package name (default: "+skills.DefaultPackageName+"; requires a package output flag)")
-	f.StringVar(&opts.PackageVersion, "package-version", "", "package SemVer (default: "+skills.DefaultPackageVersion+"; requires a package output flag)")
-	f.BoolVar(&install, "install", false, "install the generated Pi package for the current user")
-	f.BoolVar(&opts.DryRun, "dry-run", false, "preview without writing")
-	f.BoolVar(&opts.Check, "check", false, "check cached inputs against output without writing; exit 4 if rebuild needed")
-	f.BoolVar(&opts.Overwrite, "overwrite", false, "explicit replacement permission for regular artifact files")
-	if ok, code := f.parse(args, o); !ok {
-		return code
+	var install, machine, plain bool
+	cmd := &cobra.Command{
+		Use: name, Short: short, Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			o := commandOutput{out: cmd.OutOrStdout(), errOut: cmd.ErrOrStderr(), title: "skills / generate", machine: machine, plain: plain}
+			return result(runGenerate(cmd.Context(), in, opts, install, adhoc, cmd.Flags().Changed("package-name"), cmd.Flags().Changed("package-version"), &o))
+		},
 	}
+	in.bindCobra(cmd)
+	bindOutputFlags(cmd, &machine, &plain)
+	flags := cmd.Flags()
+	flags.StringVar(&opts.Out, "out", "", "output directory (default: user data/pockit/pi-package for Pi output, otherwise private temp; required for --check)")
+	flags.BoolVar(&opts.PiExtension, "pi-extension", false, "include a Pi extension package and installation instructions")
+	flags.StringVar(&opts.PackageName, "package-name", "", "package name (default: "+skills.DefaultPackageName+"; requires --pi-extension)")
+	flags.StringVar(&opts.PackageVersion, "package-version", "", "package SemVer (default: "+skills.DefaultPackageVersion+"; requires --pi-extension)")
+	flags.BoolVar(&install, "install", false, "install the generated Pi package for the current user")
+	flags.BoolVar(&opts.DryRun, "dry-run", false, "preview without writing")
+	flags.BoolVar(&opts.Check, "check", false, "check cached inputs against output without writing; exit 4 if rebuild needed")
+	flags.BoolVar(&opts.Overwrite, "overwrite", false, "permit replacing generated artifacts")
+	return cmd
+}
+
+func runGenerate(ctx context.Context, in inputFlags, opts skills.Options, install, adhoc, nameSet, versionSet bool, o *commandOutput) int {
 	if adhoc {
 		if in.inputs.Catalog == "" || in.inputs.Inheritance == "" {
 			return o.fail(fmt.Errorf("input requires --sources FILE and --roles FILE"), Invalid)
 		}
 		in.inputs.Embedded = true
 	}
-	nameSet, versionSet := false, false
-	f.Visit(func(f *flag.Flag) {
-		if f.Name == "package-name" {
-			nameSet = true
-		}
-		if f.Name == "package-version" {
-			versionSet = true
-		}
-	})
 	adapter, err := skills.PackageAdapterFor(opts)
 	if err != nil {
 		return o.fail(err, Invalid)
@@ -117,7 +122,7 @@ func runGenerate(ctx context.Context, args []string, adhoc bool, out, errOut io.
 	if r.Installation != nil && pkg != nil {
 		title := "POCKIT · " + pkg.Host()
 		if install {
-			message, err := pkg.install(ctx, opts.Out, opts.PackageName, opts.Overwrite, r.Installation, errOut)
+			message, err := pkg.install(ctx, opts.Out, opts.PackageName, opts.Overwrite, r.Installation, o.errOut)
 			if err != nil {
 				o.warn(pkg.Host() + " installation failed (generated files remain available): " + err.Error())
 				if errors.Is(err, skills.ErrRefused) {

@@ -1,4 +1,4 @@
-package cli
+package cmd
 
 import (
 	"bytes"
@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -49,16 +50,17 @@ func TestWorkflowExitContracts(t *testing.T) {
 		t.Fatal("removed UI command should be rejected")
 	}
 }
-func TestBuiltOfflinePlanOutsideProject(t *testing.T) {
-	root, e := filepath.Abs(filepath.Join("..", ".."))
-	if e != nil {
-		t.Fatal(e)
+func TestInstalledOfflinePlanOutsideProject(t *testing.T) {
+	binDir := t.TempDir()
+	install := exec.Command("go", "install", "-trimpath", ".")
+	install.Dir = ".."
+	install.Env = append(os.Environ(), "GOBIN="+binDir)
+	if b, e := install.CombinedOutput(); e != nil {
+		t.Fatalf("go install: %v %s", e, b)
 	}
-	binary := filepath.Join(t.TempDir(), "pockit")
-	build := exec.Command("go", "build", "-trimpath", "-o", binary, ".")
-	build.Dir = root
-	if b, e := build.CombinedOutput(); e != nil {
-		t.Fatalf("build: %v %s", e, b)
+	binary := filepath.Join(binDir, "pockit")
+	if runtime.GOOS == "windows" {
+		binary += ".exe"
 	}
 	cmd := exec.Command(binary, append([]string{"sources", "plan", "--json", "--role", "custom"}, fixtureArgs(t)...)...)
 	cmd.Dir = t.TempDir()

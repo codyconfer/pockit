@@ -36,10 +36,10 @@ vet: ## Run go vet
 	$(GO) vet ./...
 
 fmt: ## Format Go source files
-	gofmt -w main.go data internal integration
+	gofmt -w main.go cmd data internal integration
 
 fmt-check: ## Check formatting without modifying files
-	gofmt -l main.go data internal integration | diff -u /dev/null -
+	gofmt -l main.go cmd data internal integration | diff -u /dev/null -
 
 check: fmt-check vet test test-race ## Run formatting, vet, and test checks
 
