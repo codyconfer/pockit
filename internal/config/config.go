@@ -99,6 +99,14 @@ func SkillsPath() (string, error) {
 	return filepath.Join(dir, "skills.json"), nil
 }
 
+func PiPath() (string, error) {
+	dir, err := Dir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "pi.json"), nil
+}
+
 func LoadSources() ([]byte, error) {
 	path, err := SourcesPath()
 	if err != nil {
@@ -156,9 +164,11 @@ func Load() (catalog, skills []byte, err error) {
 }
 
 func Defaults() ([]byte, error) {
-	return json.MarshalIndent(struct {
-		Pi PiSettings `json:"pi"`
-	}{Pi: PiSettings{Extensions: []string{"npm:billion-context-pi"}}}, "", "  ")
+	return []byte("{}\n"), nil
+}
+
+func PiDefaults() ([]byte, error) {
+	return json.MarshalIndent(PiSettings{Extensions: []string{"npm:billion-context-pi"}}, "", "  ")
 }
 
 func Install(overwrite bool) ([]string, error) {
@@ -170,7 +180,11 @@ func Install(overwrite bool) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	return writeFiles(dir, []string{"config.json", "skills.json"}, [][]byte{body, data.Skills}, overwrite)
+	pi, err := PiDefaults()
+	if err != nil {
+		return nil, err
+	}
+	return writeFiles(dir, []string{"config.json", "skills.json", "pi.json"}, [][]byte{body, data.Skills, pi}, overwrite)
 }
 
 func ExportSchema(path string, overwrite bool) error {

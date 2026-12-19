@@ -39,6 +39,29 @@ func TestSourcesEditorCreatesSeparateFile(t *testing.T) {
 	}
 }
 
+func TestConfigPiEditorCreatesSeparateFile(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", dir)
+	marker := filepath.Join(dir, "editor-called")
+	script := filepath.Join(dir, "editor")
+	if err := os.WriteFile(script, []byte("#!/bin/sh\nprintf called > \"$EDITOR_MARKER\"\n"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("EDITOR", script)
+	t.Setenv("EDITOR_MARKER", marker)
+	var out, diag bytes.Buffer
+	if code := Run(context.Background(), []string{"config", "pi"}, &out, &diag); code != Success {
+		t.Fatalf("config pi editor: %d %s", code, &diag)
+	}
+	path, _ := config.PiPath()
+	if _, err := os.Stat(path); err != nil {
+		t.Fatalf("pi.json missing: %v", err)
+	}
+	if _, err := os.Stat(marker); err != nil {
+		t.Fatalf("editor did not run: %v", err)
+	}
+}
+
 func TestSkillsCRUDCommands(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	run := func(args ...string) int {

@@ -30,8 +30,8 @@ func TestPiResetPlanAndApply(t *testing.T) {
 	if _, err := config.Install(false); err != nil {
 		t.Fatal(err)
 	}
-	configPath, _ := config.ConfigPath()
-	body := `{"sources":{},"skills":{},"pi":{"extensions":["npm:configured-extension"],"skills":"/tmp/skills-bundle"}}`
+	configPath, _ := config.PiPath()
+	body := `{"extensions":["npm:configured-extension"],"skills":"/tmp/skills-bundle"}`
 	if err := os.WriteFile(configPath, []byte(body), 0600); err != nil {
 		t.Fatal(err)
 	}

@@ -16,16 +16,24 @@ import (
 )
 
 func editSkillDefinitions() error {
+	return editPrivateJSON(config.SkillsPath, func() ([]byte, error) { return data.Skills, nil }, "skills")
+}
+
+func editPrivateJSON(pathFn func() (string, error), defaultFn func() ([]byte, error), label string) error {
 	editor := strings.Fields(os.Getenv("EDITOR"))
 	if len(editor) == 0 {
 		return fmt.Errorf("EDITOR is not set; set it to your preferred text editor")
 	}
-	path, err := config.SkillsPath()
+	path, err := pathFn()
 	if err != nil {
 		return err
 	}
 	if _, err = os.Lstat(path); os.IsNotExist(err) {
-		if err = writePrivateDefault(path, data.Skills); err != nil {
+		body, defaultErr := defaultFn()
+		if defaultErr != nil {
+			return defaultErr
+		}
+		if err = writePrivateDefault(path, body); err != nil {
 			return err
 		}
 	} else if err != nil {

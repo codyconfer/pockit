@@ -24,6 +24,7 @@ produce a partial result when sources are missing or unsupported.
 
 ```text
 pockit config [--clear]
+pockit config pi  # edit pi.json in $EDITOR
 pockit config init [--overwrite] [--json]
 pockit config schema [--out FILE] [--overwrite]
 pockit sources
@@ -49,7 +50,7 @@ Omit `--skill` to select all skills. Common options include `--cache DIR`,
 ```
 
 The source catalog is stored in `sources.json`, skill inheritance in
-`skills.json`, and Pi settings in `config.json`. Existing `sources` entries in
+`skills.json`, and Pi settings in `pi.json`. Existing `sources` entries in
 `config.json` are not migrated.
 
 PocKit uses explicit input files first, then installed user config, then embedded

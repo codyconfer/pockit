@@ -26,7 +26,12 @@ func newConfigCommand() *cobra.Command {
 		},
 	}
 	cmd.Flags().BoolVar(&clear, "clear", false, "restore bundled default configuration")
-	cmd.AddCommand(newConfigAction("init", "Install default configuration"), newConfigAction("schema", "Export the catalog schema"))
+	cmd.AddCommand(newConfigAction("init", "Install default configuration"), newConfigAction("schema", "Export the catalog schema"), &cobra.Command{
+		Use: "pi", Short: "Edit Pi settings", Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			return result(runEditPi(cmd.ErrOrStderr()))
+		},
+	})
 	return cmd
 }
 
@@ -45,6 +50,15 @@ func newConfigAction(name, short string) *cobra.Command {
 		cmd.Flags().StringVar(&output, "out", "", "write schema to a file instead of stdout")
 	}
 	return cmd
+}
+
+func runEditPi(errOut io.Writer) int {
+	piDefaults := func() ([]byte, error) { return config.PiDefaults() }
+	if err := editPrivateJSON(config.PiPath, piDefaults, "Pi settings"); err != nil {
+		uiadapter.Warning(errOut, fmt.Sprintf("edit Pi settings: %v", err), false)
+		return Partial
+	}
+	return Success
 }
 
 func runConfig(command string, clear bool, output string, overwrite, machine, plain bool, out, errOut io.Writer) int {
@@ -72,11 +86,23 @@ func runConfig(command string, clear bool, output string, overwrite, machine, pl
 			}
 		}
 		if err == nil {
-			skillsPath, pathErr := config.SkillsPath()
-			if pathErr != nil {
+			if skillsPath, pathErr := config.SkillsPath(); pathErr != nil {
 				err = pathErr
 			} else if _, statErr := os.Stat(skillsPath); os.IsNotExist(statErr) {
-				_, err = config.Install(false)
+				err = writePrivateDefault(skillsPath, data.Skills)
+			} else {
+				err = statErr
+			}
+		}
+		if err == nil {
+			if piPath, pathErr := config.PiPath(); pathErr != nil {
+				err = pathErr
+			} else if _, statErr := os.Stat(piPath); os.IsNotExist(statErr) {
+				if body, defaultErr := config.PiDefaults(); defaultErr != nil {
+					err = defaultErr
+				} else {
+					err = writePrivateDefault(piPath, body)
+				}
 			} else {
 				err = statErr
 			}
