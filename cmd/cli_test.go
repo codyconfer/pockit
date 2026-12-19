@@ -20,12 +20,12 @@ func TestDispatchErrorsAndHelp(t *testing.T) {
 	}{
 		{"sources opens editor", []string{"sources"}, Invalid, "", "EDITOR is not set"},
 		{"unknown subcommand", []string{"skills", "generate", "unknown"}, Invalid, "", `unknown command "unknown"`},
-		{"flag before JSON", []string{"plan", "--out", "--json=true"}, Invalid, "json", "unknown flag: --out"},
+		{"flag before JSON", []string{"sources", "plan", "--out", "--json=true"}, Invalid, "json", "unknown flag: --out"},
 		{"fetch flag on generate", []string{"skills", "generate", "--refresh"}, Invalid, "", "unknown flag: --refresh"},
-		{"JSON reset to false", []string{"plan", "--bogus", "--json", "--json=false"}, Invalid, "", "unknown flag: --bogus"},
-		{"JSON after terminator is positional", []string{"plan", "--", "--json"}, Invalid, "", `unknown command "--json"`},
-		{"parsed JSON ignores flag-like skill value", []string{"plan", "--json", "--skill", "--json=false", "extra"}, Invalid, "json", `unknown command "extra" for "pockit plan"`},
-		{"early JSON ignores flag-like skill value", []string{"plan", "--bogus", "--skill", "--json"}, Invalid, "", "unknown flag: --bogus"},
+		{"JSON reset to false", []string{"sources", "plan", "--bogus", "--json", "--json=false"}, Invalid, "", "unknown flag: --bogus"},
+		{"JSON after terminator is positional", []string{"sources", "plan", "--", "--json"}, Invalid, "", `unknown command "--json"`},
+		{"parsed JSON ignores flag-like skill value", []string{"sources", "plan", "--json", "--skill", "--json=false", "extra"}, Invalid, "json", `unknown command "extra" for "pockit sources plan"`},
+		{"early JSON ignores flag-like skill value", []string{"sources", "plan", "--bogus", "--skill", "--json"}, Invalid, "", "unknown flag: --bogus"},
 		{"bare Pi shows help", []string{"pi"}, Success, "Manage Pi setup", ""},
 		{"reset requires plan", []string{"pi", "apply"}, Invalid, "", `required flag(s) "plan" not set`},
 		{"blank reset extension", []string{"pi", "plan", "--extension", " "}, Invalid, "", "extension cannot be empty"},
@@ -66,8 +66,8 @@ func TestCobraHelpAndFreshCommandTree(t *testing.T) {
 		args    []string
 		machine bool
 	}{
-		{[]string{"kinds", "--json=true"}, true},
-		{[]string{"kinds"}, false},
+		{[]string{"sources", "kinds", "--json=true"}, true},
+		{[]string{"sources", "kinds"}, false},
 	} {
 		var out, diag bytes.Buffer
 		if code := Run(context.Background(), test.args, &out, &diag); code != Success || json.Valid(out.Bytes()) != test.machine {
@@ -78,7 +78,7 @@ func TestCobraHelpAndFreshCommandTree(t *testing.T) {
 
 func TestOfflineCLI(t *testing.T) {
 	var kindsOut, kindsDiag bytes.Buffer
-	if code := Run(context.Background(), []string{"kinds", "--json"}, &kindsOut, &kindsDiag); code != Success {
+	if code := Run(context.Background(), []string{"sources", "kinds", "--json"}, &kindsOut, &kindsDiag); code != Success {
 		t.Fatalf("list kinds code=%d: %s", code, kindsDiag.String())
 	}
 	var kinds []string
@@ -90,7 +90,7 @@ func TestOfflineCLI(t *testing.T) {
 			t.Fatalf("kind list not sorted: %v", kinds)
 		}
 	}
-	for _, args := range [][]string{{"validate", "--json"}, {"plan", "--skill", "as-reviewer", "--json"}} {
+	for _, args := range [][]string{{"sources", "validate", "--json"}, {"sources", "plan", "--skill", "as-reviewer", "--json"}} {
 		var out, diag bytes.Buffer
 		if code := Run(context.Background(), args, &out, &diag); code != Success {
 			t.Fatalf("code=%d: %s", code, diag.String())
@@ -100,7 +100,7 @@ func TestOfflineCLI(t *testing.T) {
 		}
 	}
 	var out, diag bytes.Buffer
-	if Run(context.Background(), []string{"plan", "--skill", "absent"}, &out, &diag) != Invalid {
+	if Run(context.Background(), []string{"sources", "plan", "--skill", "absent"}, &out, &diag) != Invalid {
 		t.Fatal("unknown skill exit")
 	}
 	dir := t.TempDir()
@@ -114,7 +114,7 @@ func TestOfflineCLI(t *testing.T) {
 	}
 	out.Reset()
 	diag.Reset()
-	if Run(context.Background(), []string{"validate", "--json", "--catalog", catalog, "--schema", schema, "--inheritance", skills}, &out, &diag) != Success {
+	if Run(context.Background(), []string{"sources", "validate", "--json", "--catalog", catalog, "--schema", schema, "--inheritance", skills}, &out, &diag) != Success {
 		t.Fatal(diag.String())
 	}
 	if !bytes.Contains(out.Bytes(), []byte("custom")) {

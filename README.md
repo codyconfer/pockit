@@ -10,8 +10,8 @@ Requires Go 1.26.5+ to build. Install with `go install github.com/codyconfer/poc
 
 ```sh
 make build
-./pockit validate
-./pockit plan --skill as-reviewer --json
+./pockit sources validate
+./pockit sources plan --skill as-reviewer --json
 # Review the plan before authorizing remote collection.
 ./pockit fetch --skill as-reviewer
 ./pockit skills generate --skill as-reviewer --out /private/skills
@@ -30,8 +30,8 @@ pockit sources
 pockit skills list|get NAME|add NAME|update NAME|delete NAME
 pockit pi plan [--out FILE] [--extension PACKAGE] [--skills BUNDLE]
 pockit pi apply --plan FILE
-pockit kinds [--json]
-pockit validate|plan|fetch [--skill NAME] [--json]
+pockit sources kinds [--json]
+pockit sources validate|plan; pockit fetch [--skill NAME] [--json]
 pockit skills generate [--skill NAME] [--out DIR] [output options]
 ```
 

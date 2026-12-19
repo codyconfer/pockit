@@ -57,7 +57,7 @@ func TestTerminalPanelOutputModes(t *testing.T) {
 			if mode == "dumb" {
 				t.Setenv("TERM", "dumb")
 			}
-			args := append([]string{"validate"}, inputs...)
+			args := append([]string{"sources", "validate"}, inputs...)
 			if strings.HasPrefix(mode, "--") {
 				args = append(args, mode)
 			}

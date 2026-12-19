@@ -21,8 +21,8 @@ It needs no Node.js, Python, agent installation, or external service.
 go mod download
 go build -trimpath -buildvcs=false -ldflags=-buildid= -o /tmp/pockit .
 cd /tmp
-./pockit validate --json
-./pockit plan --skill as-reviewer --json
+./pockit sources validate --json
+./pockit sources plan --skill as-reviewer --json
 ```
 
 | Make target | Action |
@@ -46,13 +46,13 @@ Flags follow the command. Omit `--skill` to select all skills.
 
 | Command | Action |
 | --- | --- |
-| `sources` | Open `sources.json` in `$EDITOR`, creating it from the bundled catalog if missing |
 | `skills list|get NAME|add NAME|update NAME|delete NAME` | Manage skill inheritance stored in `config.json`; `add` and `update` accept `--parents P1,P2` |
 | `config init` | Install bundled skills and Pi settings |
 | `config schema [--out FILE]` | Export source-catalog schema |
-| `kinds` | List supported catalog `kind` values (`--json` for JSON) |
-| `validate` | Validate the whole input, regardless of selected skill |
-| `plan --json` | Inspect resolved mappings and cache state |
+| `sources` | Open `sources.json` in `$EDITOR` |
+| `sources kinds` | List supported catalog `kind` values (`--json` for JSON) |
+| `sources validate` | Validate the whole input, regardless of selected skill |
+| `sources plan --json` | Inspect resolved mappings and cache state |
 | `fetch` | Explicitly authorize supported remote collection |
 | `skills generate` | Generate from cached content only |
 

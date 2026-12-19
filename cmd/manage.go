@@ -16,7 +16,7 @@ import (
 )
 
 func newSourcesCommand() *cobra.Command {
-	return &cobra.Command{Use: "sources", Short: "Edit the sources catalog", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
+	sources := &cobra.Command{Use: "sources", Short: "Manage the sources catalog", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
 		editor := strings.Fields(os.Getenv("EDITOR"))
 		if len(editor) == 0 {
 			return fmt.Errorf("EDITOR is not set; set it to your preferred text editor")
@@ -36,6 +36,8 @@ func newSourcesCommand() *cobra.Command {
 		c.Stdin, c.Stdout, c.Stderr = os.Stdin, os.Stdout, os.Stderr
 		return c.Run()
 	}}
+	sources.AddCommand(newKindsCommand(), newSourceAction("validate", "Validate sources"), newSourceAction("plan", "Plan source collection"))
+	return sources
 }
 
 func writePrivateDefault(path string, body []byte) error {
