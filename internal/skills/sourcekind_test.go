@@ -24,12 +24,12 @@ func TestMixedSourcePoliciesShareBytesWithoutLosingMappings(t *testing.T) {
 		t.Fatal(err)
 	}
 	resolved := []inheritance.Resolved{{Key: raw, URL: raw}}
-	for role, kinds := range map[string][]string{
+	for skill, kinds := range map[string][]string{
 		"base":  {"markdown", "gh_file_md", "text", "gh_script", "mcp_endpoint", "slack", "future"},
 		"child": {"text", "gh_project"},
 	} {
 		for _, kind := range kinds {
-			resolved[0].Contexts = append(resolved[0].Contexts, inheritance.Context{Role: role, Source: catalog.Source{Kind: kind, URL: raw}})
+			resolved[0].Contexts = append(resolved[0].Contexts, inheritance.Context{Skill: skill, Source: catalog.Source{Kind: kind, URL: raw}})
 		}
 	}
 	plan := planning.Build(resolved, "", store.Status)
@@ -48,20 +48,20 @@ func TestMixedSourcePoliciesShareBytesWithoutLosingMappings(t *testing.T) {
 		artifacts[artifact.Path] = artifact.data
 	}
 	id := planning.ID(raw)
-	for role, want := range map[string][]string{
+	for skill, want := range map[string][]string{
 		"base":  {"documents/" + id + ".txt", "references/" + id + ".md", "scripts/" + id + ".sh"},
 		"child": {"documents/" + id + ".txt"},
 	} {
 		var index []BundleSource
-		if err := json.Unmarshal(artifacts[role+"/bundle-index.json"], &index); err != nil {
+		if err := json.Unmarshal(artifacts[skill+"/bundle-index.json"], &index); err != nil {
 			t.Fatal(err)
 		}
 		if len(index) != 1 || len(index[0].LocalPaths) != len(want) {
-			t.Fatalf("%s: unexpected index %+v", role, index)
+			t.Fatalf("%s: unexpected index %+v", skill, index)
 		}
 		for i, name := range want {
-			if index[0].LocalPaths[i] != name || !bytes.Equal(artifacts[role+"/"+name], body) {
-				t.Fatalf("%s: missing or changed content %s", role, name)
+			if index[0].LocalPaths[i] != name || !bytes.Equal(artifacts[skill+"/"+name], body) {
+				t.Fatalf("%s: missing or changed content %s", skill, name)
 			}
 		}
 	}
@@ -69,7 +69,7 @@ func TestMixedSourcePoliciesShareBytesWithoutLosingMappings(t *testing.T) {
 		t.Fatal("script prerequisites missing")
 	}
 	if _, ok := artifacts["child/scripts/README.md"]; ok {
-		t.Fatal("script artifacts leaked between roles")
+		t.Fatal("script artifacts leaked between skills")
 	}
 	var connections Connections
 	if err := json.Unmarshal(artifacts["base/mcp-servers.json"], &connections); err != nil {

@@ -39,26 +39,26 @@ func TestSourcesEditorCreatesSeparateFile(t *testing.T) {
 	}
 }
 
-func TestRolesCRUDCommands(t *testing.T) {
+func TestSkillsCRUDCommands(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	run := func(args ...string) int {
 		var out, diag bytes.Buffer
 		return Run(context.Background(), args, &out, &diag)
 	}
-	if run("roles", "add", "test-role", "--parents", "as-reviewer") != Success {
-		t.Fatal("add role failed")
+	if run("skill", "add", "test-skill", "--parents", "as-reviewer") != Success {
+		t.Fatal("add skill failed")
 	}
-	if run("roles", "update", "test-role", "--parents", "as-reviewer,as-grafana-engineer") != Success {
-		t.Fatal("update role failed")
+	if run("skill", "update", "test-skill", "--parents", "as-reviewer,as-grafana-engineer") != Success {
+		t.Fatal("update skill failed")
 	}
-	if run("roles", "get", "test-role") != Success {
-		t.Fatal("get role failed")
+	if run("skill", "get", "test-skill") != Success {
+		t.Fatal("get skill failed")
 	}
-	if run("roles", "delete", "test-role") != Success {
-		t.Fatal("delete role failed")
+	if run("skill", "delete", "test-skill") != Success {
+		t.Fatal("delete skill failed")
 	}
-	if run("roles", "get", "test-role") != Invalid {
-		t.Fatal("deleted role still exists")
+	if run("skill", "get", "test-skill") != Invalid {
+		t.Fatal("deleted skill still exists")
 	}
 }
 

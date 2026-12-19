@@ -1,23 +1,23 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Role-scoped source catalog",
-  "description": "A catalog of source pointers grouped by agent role, not fetched content or authorization to execute operations. Legacy collector input formats are outside this schema.",
+  "title": "Skill-scoped source catalog",
+  "description": "A catalog of source pointers grouped by agent skill, not fetched content or authorization to execute operations. Legacy collector input formats are outside this schema.",
   "type": "object",
   "minProperties": 1,
   "propertyNames": {
     "type": "string",
     "pattern": "^[^;\\s]+$"
   },
-  "additionalProperties": { "$ref": "#/$defs/role" },
+  "additionalProperties": { "$ref": "#/$defs/skill" },
   "$defs": {
-    "role": {
+    "skill": {
       "type": "object",
       "required": ["resources"],
       "additionalProperties": false,
       "properties": {
         "resources": {
           "type": "array",
-          "description": "Sources relevant to this role. URLs may recur across roles. URL-only uniqueness within a role must be checked separately.",
+          "description": "Sources relevant to this skill. URLs may recur across skills. URL-only uniqueness within a skill must be checked separately.",
           "items": { "$ref": "#/$defs/resource" }
         }
       }
@@ -46,7 +46,7 @@
         "context": {
           "type": "string",
           "pattern": "\\S",
-          "description": "Role-specific relevance, authority, caveats, and operational boundaries. Used as the collector output title."
+          "description": "Skill-specific relevance, authority, caveats, and operational boundaries. Used as the collector output title."
         },
         "status": {
           "type": "string",

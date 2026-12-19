@@ -8,5 +8,5 @@ var Catalog []byte
 //go:embed sources.schema.json
 var Schema []byte
 
-//go:embed roles.json
-var Roles []byte
+//go:embed skills.json
+var Skills []byte

@@ -62,7 +62,7 @@ func runSources(ctx context.Context, command string, in inputFlags, opts fetchin
 	}
 	switch command {
 	case "validate":
-		if !o.outputOK(o.emit(map[string]any{"version": 1, "ok": true, "roles": session.Service.Catalog.Names(), "unique_sources": len(plan.Entries)}, true)) {
+		if !o.outputOK(o.emit(map[string]any{"version": 1, "ok": true, "skills": session.Service.Catalog.Names(), "unique_sources": len(plan.Entries)}, true)) {
 			return Partial
 		}
 	case "plan":

@@ -98,7 +98,7 @@ func runGenerate(ctx context.Context, in inputFlags, opts skills.Options, instal
 	if o.progress != nil {
 		opts.Progress = o.progress.Update
 	}
-	r, err := skills.Generate(ctx, plan, session.Store, session.Roles(in.role), opts)
+	r, err := skills.Generate(ctx, plan, session.Store, session.Skills(in.skill), opts)
 	if err != nil && !o.machine {
 		o.outputOK(o.finish(false))
 	} else if !o.outputOK(emitGeneration(o, r, opts.Check)) {
@@ -170,7 +170,7 @@ func emitGeneration(o *commandOutput, report skills.Report, check bool) error {
 	}
 	for _, result := range report.Results {
 		if result.Status == "failure" {
-			o.warn(result.Role + " / " + result.ID + ": " + result.Detail)
+			o.warn(result.Skill + " / " + result.ID + ": " + result.Detail)
 		}
 	}
 	return err

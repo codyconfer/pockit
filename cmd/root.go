@@ -21,15 +21,15 @@ const (
 func newRoot() *cobra.Command {
 	root := &cobra.Command{
 		Use:           "pockit",
-		Short:         "Offline catalog and role-based skill bundles",
-		Long:          "PocKit: offline catalog and role-based skill bundles.\nOnly fetch accesses remote content.",
+		Short:         "Offline catalog and skill bundles",
+		Long:          "PocKit: offline catalog and skill bundles.\nOnly fetch accesses remote content.",
 		SilenceErrors: true,
 		SilenceUsage:  true,
 		Args:          cobra.NoArgs,
 		RunE:          func(cmd *cobra.Command, _ []string) error { return cmd.Help() },
 	}
 	root.CompletionOptions.DisableDefaultCmd = true
-	root.AddCommand(newConfigCommand(), newSourcesCommand(), newRolesCommand(), newPiCommand(), newKindsCommand(), newSourceAction("validate", "Validate sources"), newSourceAction("plan", "Plan source collection"), newSourceAction("fetch", "Fetch sources"), newSkillsCommand())
+	root.AddCommand(newConfigCommand(), newSourcesCommand(), newSkillManagementCommand(), newPiCommand(), newKindsCommand(), newSourceAction("validate", "Validate sources"), newSourceAction("plan", "Plan source collection"), newSourceAction("fetch", "Fetch sources"), newSkillsCommand())
 	return root
 }
 

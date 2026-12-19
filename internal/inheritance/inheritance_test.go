@@ -13,7 +13,7 @@ func TestDefaults(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	g, e := Parse(data.Roles, c)
+	g, e := Parse(data.Skills, c)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -37,9 +37,9 @@ func TestDefaults(t *testing.T) {
 		}
 		// Count each ancestor occurrence, including distinct diamond paths.
 		var countAncestors func(string) int
-		countAncestors = func(role string) int {
+		countAncestors = func(skill string) int {
 			total := 0
-			for _, parent := range g[role] {
+			for _, parent := range g[skill] {
 				total += len(c[parent].Resources) + countAncestors(parent)
 			}
 			return total

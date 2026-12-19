@@ -153,8 +153,8 @@ func (h *harness) discover(host, out string) {
 func assertResources(t *testing.T, root string) {
 	t.Helper()
 	refID := planning.ID("https://example.com/SKILL.md")
-	for _, role := range []string{"fixture-base", "fixture-child"} {
-		dir := filepath.Join(root, role)
+	for _, skill := range []string{"fixture-base", "fixture-child"} {
+		dir := filepath.Join(root, skill)
 		if err := skills.ValidateMetadata(read(t, filepath.Join(dir, "SKILL.md"))); err != nil {
 			t.Fatal(err)
 		}
@@ -176,7 +176,7 @@ func assertResources(t *testing.T, root string) {
 		var index []skills.BundleSource
 		decode(t, read(t, filepath.Join(dir, "bundle-index.json")), &index)
 		if len(index) != 5 {
-			t.Fatalf("%s lost a source mapping: %+v", role, index)
+			t.Fatalf("%s lost a source mapping: %+v", skill, index)
 		}
 		for _, source := range index {
 			for _, path := range source.LocalPaths {

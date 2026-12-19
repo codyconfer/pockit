@@ -102,12 +102,12 @@ func ForAction(action Action) Policy {
 	return policies[Unsupported]
 }
 
-func (p Policy) Output(role, id, raw string) string {
+func (p Policy) Output(skill, id, raw string) string {
 	name := "sources.json"
 	if p.output != nil {
 		name = p.output(id, raw)
 	}
-	return role + "/" + name
+	return skill + "/" + name
 }
 
 // LocalPath returns an empty string for upstream-only or invalid sources.

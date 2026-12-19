@@ -19,10 +19,10 @@ type Source struct {
 	VerificationNote string         `json:"verificationNote,omitempty"`
 	Metadata         map[string]any `json:"metadata"`
 }
-type Role struct {
+type Skill struct {
 	Resources []Source `json:"resources"`
 }
-type Catalog map[string]Role
+type Catalog map[string]Skill
 
 type offlineLoader struct{}
 
@@ -67,17 +67,17 @@ func Parse(input, schema []byte) (Catalog, error) {
 		return nil, err
 	}
 	for _, name := range result.Names() {
-		role := result[name]
+		skill := result[name]
 		seen := map[string]bool{}
-		for i := range role.Resources {
-			s := &role.Resources[i]
+		for i := range skill.Resources {
+			s := &skill.Resources[i]
 			s.Metadata = raw[name].Resources[i]
 			if s.URL != "" && seen[s.URL] {
-				return nil, fmt.Errorf("role %s resource %d: duplicate nonempty URL", name, i)
+				return nil, fmt.Errorf("skill %s resource %d: duplicate nonempty URL", name, i)
 			}
 			seen[s.URL] = true
 		}
-		result[name] = role
+		result[name] = skill
 	}
 	return result, nil
 }

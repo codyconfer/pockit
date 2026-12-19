@@ -54,10 +54,10 @@ func writePrivateDefault(path string, body []byte) error {
 	return cache.Atomic(root, filepath.Base(path), body, false)
 }
 
-func newRolesCommand() *cobra.Command {
-	roles := &cobra.Command{Use: "roles", Short: "Manage role definitions"}
-	roles.AddCommand(&cobra.Command{Use: "list", Short: "List roles", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
-		graph, err := readRoles()
+func newSkillManagementCommand() *cobra.Command {
+	skills := &cobra.Command{Use: "skill", Short: "Manage skill definitions"}
+	skills.AddCommand(&cobra.Command{Use: "list", Short: "List skills", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
+		graph, err := readSkills()
 		if err != nil {
 			return err
 		}
@@ -71,59 +71,59 @@ func newRolesCommand() *cobra.Command {
 		}
 		return nil
 	}})
-	roles.AddCommand(&cobra.Command{Use: "get NAME", Short: "Show role parents", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
-		g, e := readRoles()
+	skills.AddCommand(&cobra.Command{Use: "get NAME", Short: "Show skill parents", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
+		g, e := readSkills()
 		if e != nil {
 			return e
 		}
 		p, ok := g[args[0]]
 		if !ok {
-			return fmt.Errorf("role %q not found", args[0])
+			return fmt.Errorf("skill %q not found", args[0])
 		}
 		b, _ := json.MarshalIndent(map[string][]string{args[0]: p}, "", "  ")
 		_, e = fmt.Fprintln(cmd.OutOrStdout(), string(b))
 		return e
 	}})
 	var parents string
-	add := &cobra.Command{Use: "add NAME", Short: "Add a role", Args: cobra.ExactArgs(1), RunE: func(_ *cobra.Command, args []string) error {
-		g, e := readRoles()
+	add := &cobra.Command{Use: "add NAME", Short: "Add a skill", Args: cobra.ExactArgs(1), RunE: func(_ *cobra.Command, args []string) error {
+		g, e := readSkills()
 		if e != nil {
 			return e
 		}
 		if _, ok := g[args[0]]; ok {
-			return fmt.Errorf("role %q already exists", args[0])
+			return fmt.Errorf("skill %q already exists", args[0])
 		}
 		g[args[0]] = splitCSV(parents)
-		return saveRoles(g)
+		return saveSkills(g)
 	}}
-	add.Flags().StringVar(&parents, "parents", "", "comma-separated parent roles")
-	roles.AddCommand(add)
+	add.Flags().StringVar(&parents, "parents", "", "comma-separated parent skills")
+	skills.AddCommand(add)
 	var updatedParents string
-	update := &cobra.Command{Use: "update NAME", Aliases: []string{"edit"}, Short: "Update a role's parents", Args: cobra.ExactArgs(1), RunE: func(_ *cobra.Command, args []string) error {
-		g, e := readRoles()
+	update := &cobra.Command{Use: "update NAME", Aliases: []string{"edit"}, Short: "Update a skill's parents", Args: cobra.ExactArgs(1), RunE: func(_ *cobra.Command, args []string) error {
+		g, e := readSkills()
 		if e != nil {
 			return e
 		}
 		if _, ok := g[args[0]]; !ok {
-			return fmt.Errorf("role %q not found", args[0])
+			return fmt.Errorf("skill %q not found", args[0])
 		}
 		g[args[0]] = splitCSV(updatedParents)
-		return saveRoles(g)
+		return saveSkills(g)
 	}}
-	update.Flags().StringVar(&updatedParents, "parents", "", "comma-separated parent roles")
-	roles.AddCommand(update)
-	roles.AddCommand(&cobra.Command{Use: "delete NAME", Aliases: []string{"remove"}, Short: "Delete a role", Args: cobra.ExactArgs(1), RunE: func(_ *cobra.Command, args []string) error {
-		g, e := readRoles()
+	update.Flags().StringVar(&updatedParents, "parents", "", "comma-separated parent skills")
+	skills.AddCommand(update)
+	skills.AddCommand(&cobra.Command{Use: "delete NAME", Aliases: []string{"remove"}, Short: "Delete a skill", Args: cobra.ExactArgs(1), RunE: func(_ *cobra.Command, args []string) error {
+		g, e := readSkills()
 		if e != nil {
 			return e
 		}
 		if _, ok := g[args[0]]; !ok {
-			return fmt.Errorf("role %q not found", args[0])
+			return fmt.Errorf("skill %q not found", args[0])
 		}
 		delete(g, args[0])
-		return saveRoles(g)
+		return saveSkills(g)
 	}})
-	return roles
+	return skills
 }
 func splitCSV(s string) []string {
 	if strings.TrimSpace(s) == "" {
@@ -138,29 +138,33 @@ func splitCSV(s string) []string {
 	}
 	return out
 }
-func readRoles() (map[string][]string, error) {
+func readSkills() (map[string][]string, error) {
 	path, e := config.ConfigPath()
 	if e != nil {
 		return nil, e
 	}
 	b, e := os.ReadFile(path)
 	if os.IsNotExist(e) {
-		b = data.Roles
+		b = data.Skills
 	} else if e != nil {
 		return nil, e
 	}
 	var root struct {
-		Roles map[string][]string `json:"roles"`
+		Skills map[string][]string `json:"skills"`
+		Roles  map[string][]string `json:"roles"`
 	}
 	if e = json.Unmarshal(b, &root); e != nil {
 		return nil, e
 	}
-	if root.Roles == nil {
-		root.Roles = map[string][]string{}
+	if root.Skills == nil {
+		root.Skills = root.Roles
 	}
-	return root.Roles, nil
+	if root.Skills == nil {
+		root.Skills = map[string][]string{}
+	}
+	return root.Skills, nil
 }
-func saveRoles(g map[string][]string) error {
+func saveSkills(g map[string][]string) error {
 	path, e := config.ConfigPath()
 	if e != nil {
 		return e
@@ -185,11 +189,12 @@ func saveRoles(g map[string][]string) error {
 	if root == nil {
 		root = map[string]json.RawMessage{}
 	}
-	roles, e := json.Marshal(g)
+	skills, e := json.Marshal(g)
 	if e != nil {
 		return e
 	}
-	root["roles"] = roles
+	root["skills"] = skills
+	delete(root, "roles")
 	body, e = json.MarshalIndent(root, "", "  ")
 	if e != nil {
 		return e

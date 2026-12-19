@@ -106,7 +106,7 @@ func LoadSources() ([]byte, error) {
 	return body, nil
 }
 
-func Load() (catalog, roles []byte, err error) {
+func Load() (catalog, skills []byte, err error) {
 	body, err := LoadSources()
 	if err != nil {
 		return nil, nil, err
@@ -117,28 +117,32 @@ func Load() (catalog, roles []byte, err error) {
 	}
 	configBody, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
-		return body, data.Roles, nil
+		return body, data.Skills, nil
 	}
 	if err != nil {
 		return nil, nil, fmt.Errorf("read config: %w", err)
 	}
 	var root struct {
-		Roles json.RawMessage `json:"roles"`
+		Skills json.RawMessage `json:"skills"`
+		Roles  json.RawMessage `json:"roles"`
 	}
 	if err := json.Unmarshal(configBody, &root); err != nil {
 		return nil, nil, fmt.Errorf("parse config: %w", err)
 	}
-	if len(root.Roles) == 0 {
-		return nil, nil, fmt.Errorf("config must contain roles")
+	if len(root.Skills) == 0 {
+		root.Skills = root.Roles
 	}
-	return body, root.Roles, nil
+	if len(root.Skills) == 0 {
+		return nil, nil, fmt.Errorf("config must contain skills")
+	}
+	return body, root.Skills, nil
 }
 
 func Defaults() ([]byte, error) {
 	return json.MarshalIndent(struct {
-		Roles json.RawMessage `json:"roles"`
-		Pi    PiSettings      `json:"pi"`
-	}{Roles: data.Roles, Pi: PiSettings{Extensions: []string{"npm:billion-context-pi"}}}, "", "  ")
+		Skills json.RawMessage `json:"skills"`
+		Pi     PiSettings      `json:"pi"`
+	}{Skills: data.Skills, Pi: PiSettings{Extensions: []string{"npm:billion-context-pi"}}}, "", "  ")
 }
 
 func Install(overwrite bool) ([]string, error) {

@@ -24,8 +24,8 @@ func TestDispatchErrorsAndHelp(t *testing.T) {
 		{"fetch flag on generate", []string{"skills", "--refresh"}, Invalid, "", "unknown flag: --refresh"},
 		{"JSON reset to false", []string{"plan", "--bogus", "--json", "--json=false"}, Invalid, "", "unknown flag: --bogus"},
 		{"JSON after terminator is positional", []string{"plan", "--", "--json"}, Invalid, "", `unknown command "--json"`},
-		{"parsed JSON ignores flag-like role value", []string{"plan", "--json", "--role", "--json=false", "extra"}, Invalid, "json", `unknown command "extra" for "pockit plan"`},
-		{"early JSON ignores flag-like role value", []string{"plan", "--bogus", "--role", "--json"}, Invalid, "", "unknown flag: --bogus"},
+		{"parsed JSON ignores flag-like skill value", []string{"plan", "--json", "--skill", "--json=false", "extra"}, Invalid, "json", `unknown command "extra" for "pockit plan"`},
+		{"early JSON ignores flag-like skill value", []string{"plan", "--bogus", "--skill", "--json"}, Invalid, "", "unknown flag: --bogus"},
 		{"bare Pi shows help", []string{"pi"}, Success, "Manage Pi setup", ""},
 		{"reset requires plan", []string{"pi", "apply"}, Invalid, "", `required flag(s) "plan" not set`},
 		{"blank reset extension", []string{"pi", "plan", "--extension", " "}, Invalid, "", "extension cannot be empty"},
@@ -90,7 +90,7 @@ func TestOfflineCLI(t *testing.T) {
 			t.Fatalf("kind list not sorted: %v", kinds)
 		}
 	}
-	for _, args := range [][]string{{"validate", "--json"}, {"plan", "--role", "as-reviewer", "--json"}} {
+	for _, args := range [][]string{{"validate", "--json"}, {"plan", "--skill", "as-reviewer", "--json"}} {
 		var out, diag bytes.Buffer
 		if code := Run(context.Background(), args, &out, &diag); code != Success {
 			t.Fatalf("code=%d: %s", code, diag.String())
@@ -100,21 +100,21 @@ func TestOfflineCLI(t *testing.T) {
 		}
 	}
 	var out, diag bytes.Buffer
-	if Run(context.Background(), []string{"plan", "--role", "absent"}, &out, &diag) != Invalid {
-		t.Fatal("unknown role exit")
+	if Run(context.Background(), []string{"plan", "--skill", "absent"}, &out, &diag) != Invalid {
+		t.Fatal("unknown skill exit")
 	}
 	dir := t.TempDir()
 	catalog := filepath.Join(dir, "catalog.json")
 	schema := filepath.Join(dir, "schema.json")
-	roles := filepath.Join(dir, "roles.json")
-	for path, content := range map[string]string{catalog: `{"custom":{"resources":[]}}`, schema: `{"type":"object"}`, roles: `{"custom":[]}`} {
+	skills := filepath.Join(dir, "skills.json")
+	for path, content := range map[string]string{catalog: `{"custom":{"resources":[]}}`, schema: `{"type":"object"}`, skills: `{"custom":[]}`} {
 		if e := os.WriteFile(path, []byte(content), 0600); e != nil {
 			t.Fatal(e)
 		}
 	}
 	out.Reset()
 	diag.Reset()
-	if Run(context.Background(), []string{"validate", "--json", "--catalog", catalog, "--schema", schema, "--inheritance", roles}, &out, &diag) != Success {
+	if Run(context.Background(), []string{"validate", "--json", "--catalog", catalog, "--schema", schema, "--inheritance", skills}, &out, &diag) != Success {
 		t.Fatal(diag.String())
 	}
 	if !bytes.Contains(out.Bytes(), []byte("custom")) {

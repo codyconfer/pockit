@@ -32,9 +32,9 @@ func TestCompactEntrypoints(t *testing.T) {
 			t.Fatal(err)
 		}
 		entry := planning.Entry{ID: id, URL: raw, CacheStatus: "success"}
-		for _, role := range []string{"base", "child"} {
+		for _, skill := range []string{"base", "child"} {
 			entry.Mappings = append(entry.Mappings, planning.Mapping{Action: action, Context: inheritance.Context{
-				Role: role, Origin: "base", Inherited: role == "child",
+				Skill: skill, Origin: "base", Inherited: skill == "child",
 				Source: catalog.Source{Context: fmt.Sprintf("Topic %d standards", i)},
 			}})
 		}
@@ -59,8 +59,8 @@ func TestCompactEntrypoints(t *testing.T) {
 				artifacts[artifact.Path] = artifact.data
 			}
 			links := regexp.MustCompile(`\]\(([^)]+)\)`)
-			for _, role := range []string{"base", "child", "empty"} {
-				skill := artifacts[role+"/SKILL.md"]
+			for _, skillName := range []string{"base", "child", "empty"} {
+				skill := artifacts[skillName+"/SKILL.md"]
 				if err := ValidateMetadata(skill); err != nil {
 					t.Fatal(err)
 				}
@@ -73,19 +73,19 @@ func TestCompactEntrypoints(t *testing.T) {
 					}
 				}
 				for _, link := range links.FindAllSubmatch(skill, -1) {
-					if _, ok := artifacts[role+"/"+string(link[1])]; !ok {
+					if _, ok := artifacts[skillName+"/"+string(link[1])]; !ok {
 						t.Fatalf("broken local link: %s", link[1])
 					}
 				}
-				if role == "empty" {
+				if skillName == "empty" {
 					if !bytes.Contains(skill, []byte("No cached content available")) {
 						t.Fatal("empty cache status missing")
 					}
 					continue
 				}
 				for name, body := range originals {
-					if !bytes.Equal(artifacts[role+"/"+name], body) {
-						t.Fatalf("original bytes changed: %s/%s", role, name)
+					if !bytes.Equal(artifacts[skillName+"/"+name], body) {
+						t.Fatalf("original bytes changed: %s/%s", skill, name)
 					}
 					if bytes.Contains(skill, body[:32]) {
 						t.Fatal("source content inlined")
@@ -100,7 +100,7 @@ func TestCompactEntrypoints(t *testing.T) {
 					}
 				}
 				var index []BundleSource
-				if err := json.Unmarshal(artifacts[role+"/bundle-index.json"], &index); err != nil {
+				if err := json.Unmarshal(artifacts[skillName+"/bundle-index.json"], &index); err != nil {
 					t.Fatal(err)
 				}
 				for _, source := range index {
@@ -129,18 +129,18 @@ func TestCompactEntrypointIndependentOfSourceSize(t *testing.T) {
 	}
 	raw := "https://example.com/source.md"
 	id := planning.ID(raw)
-	plan := planning.Report{Entries: []planning.Entry{{ID: id, URL: raw, Mappings: []planning.Mapping{{Action: planning.Reference, Context: inheritance.Context{Role: "role"}}}}}}
+	plan := planning.Report{Entries: []planning.Entry{{ID: id, URL: raw, Mappings: []planning.Mapping{{Action: planning.Reference, Context: inheritance.Context{Skill: "skill"}}}}}}
 	var skill []byte
 	for _, size := range []int{1, 100000} {
 		if err := store.Write(id, cache.Record{URL: raw, MIME: "text/markdown", Outcome: "success"}, bytes.Repeat([]byte("x"), size)); err != nil {
 			t.Fatal(err)
 		}
-		r, err := Build(context.Background(), plan, store, []string{"role"}, Options{})
+		r, err := Build(context.Background(), plan, store, []string{"skill"}, Options{})
 		if err != nil {
 			t.Fatal(err)
 		}
 		for _, a := range r.Artifacts {
-			if a.Path == "role/SKILL.md" {
+			if a.Path == "skill/SKILL.md" {
 				if skill != nil && !bytes.Equal(skill, a.data) {
 					t.Fatal("entrypoint grew with source content")
 				}

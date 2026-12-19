@@ -1,6 +1,6 @@
 # PocKit
 
-PocKit turns a source catalog and role definitions into compact, offline role
+PocKit turns a source catalog and skill definitions into compact, offline skill
 skills and Pi extensions. It is a single Go binary; generation uses cached
 content and does not require Node.js, Python, or an external service.
 
@@ -11,10 +11,10 @@ Requires Go 1.26.5+ to build. Install with `go install github.com/codyconfer/poc
 ```sh
 make build
 ./pockit validate
-./pockit plan --role as-reviewer --json
+./pockit plan --skill as-reviewer --json
 # Review the plan before authorizing remote collection.
-./pockit fetch --role as-reviewer
-./pockit skills --role as-reviewer --out /private/skills
+./pockit fetch --skill as-reviewer
+./pockit skills --skill as-reviewer --out /private/skills
 ```
 
 Only `fetch` accesses remote content. Generation is offline and may
@@ -27,15 +27,15 @@ pockit config [--clear]
 pockit config init [--overwrite] [--json]
 pockit config schema [--out FILE] [--overwrite]
 pockit sources
-pockit roles list|get NAME|add NAME|update NAME|delete NAME
+pockit skills list|get NAME|add NAME|update NAME|delete NAME
 pockit pi plan [--out FILE] [--extension PACKAGE] [--skills BUNDLE]
 pockit pi apply --plan FILE
 pockit kinds [--json]
-pockit validate|plan|fetch [--role NAME] [--json]
-pockit skills [--role NAME] [--out DIR] [output options]
+pockit validate|plan|fetch [--skill NAME] [--json]
+pockit skills [--skill NAME] [--out DIR] [output options]
 ```
 
-Omit `--role` to select all roles. Common options include `--cache DIR`,
+Omit `--skill` to select all skills. Common options include `--cache DIR`,
 `--json`, `--plain`, `--dry-run`, `--check`, and `--overwrite`. Use `--pi-extension` to package generated skills for Pi.
 
 ## Configuration
@@ -44,10 +44,10 @@ Omit `--role` to select all roles. Common options include `--cache DIR`,
 ./pockit config init
 ./pockit config schema --out sources.schema.json
 ./pockit sources  # edit sources.json in $EDITOR
-./pockit roles list
+./pockit skills list
 ```
 
-The source catalog is stored in `sources.json`; roles and Pi settings remain in
+The source catalog is stored in `sources.json`; skills and Pi settings remain in
 `config.json`. Existing `sources` entries in `config.json` are not migrated.
 
 PocKit uses explicit input files first, then installed user config, then embedded

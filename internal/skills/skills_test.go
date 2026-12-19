@@ -18,7 +18,7 @@ func TestDefaultSelfContainedDeterministicSkills(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	g, e := inheritance.Parse(data.Roles, c)
+	g, e := inheritance.Parse(data.Skills, c)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -111,10 +111,10 @@ func TestMetadataAndOutputGuards(t *testing.T) {
 	if e = os.Symlink(t.TempDir(), link); e != nil {
 		t.Skip(e)
 	}
-	if _, e = Generate(context.Background(), planning.Report{}, store, []string{"role"}, Options{Out: link}); e == nil {
+	if _, e = Generate(context.Background(), planning.Report{}, store, []string{"skill"}, Options{Out: link}); e == nil {
 		t.Fatal("symlink root accepted")
 	}
 	if _, e = Build(context.Background(), planning.Report{}, store, []string{"../../escape"}, Options{}); e == nil {
-		t.Fatal("unsafe role accepted")
+		t.Fatal("unsafe skill accepted")
 	}
 }

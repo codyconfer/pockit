@@ -30,10 +30,10 @@ func readOverride(path string, fallback []byte) ([]byte, error) {
 	return b, nil
 }
 func Load(in Inputs) (*Service, error) {
-	var configuredCatalog, configuredRoles []byte
+	var configuredCatalog, configuredSkills []byte
 	if !in.Embedded && (in.Catalog == "" || in.Inheritance == "") {
 		var err error
-		configuredCatalog, configuredRoles, err = config.Load()
+		configuredCatalog, configuredSkills, err = config.Load()
 		if err != nil {
 			return nil, err
 		}
@@ -41,8 +41,8 @@ func Load(in Inputs) (*Service, error) {
 	if configuredCatalog == nil {
 		configuredCatalog = data.Catalog
 	}
-	if configuredRoles == nil {
-		configuredRoles = data.Roles
+	if configuredSkills == nil {
+		configuredSkills = data.Skills
 	}
 	b, e := readOverride(in.Catalog, configuredCatalog)
 	if e != nil {
@@ -56,16 +56,16 @@ func Load(in Inputs) (*Service, error) {
 	if e != nil {
 		return nil, e
 	}
-	roles, e := readOverride(in.Inheritance, configuredRoles)
+	skills, e := readOverride(in.Inheritance, configuredSkills)
 	if e != nil {
 		return nil, e
 	}
-	g, e := inheritance.Parse(roles, c)
+	g, e := inheritance.Parse(skills, c)
 	if e != nil {
 		return nil, e
 	}
 	return &Service{Catalog: c, Inheritance: g}, nil
 }
-func (s *Service) Resolve(role string) ([]inheritance.Resolved, error) {
-	return inheritance.Resolve(s.Catalog, s.Inheritance, role)
+func (s *Service) Resolve(skill string) ([]inheritance.Resolved, error) {
+	return inheritance.Resolve(s.Catalog, s.Inheritance, skill)
 }

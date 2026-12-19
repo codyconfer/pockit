@@ -31,7 +31,7 @@ func TestPiResetPlanAndApply(t *testing.T) {
 		t.Fatal(err)
 	}
 	configPath, _ := config.ConfigPath()
-	body := `{"sources":{},"roles":{},"pi":{"extensions":["npm:configured-extension"],"skills":"/tmp/skills-bundle"}}`
+	body := `{"sources":{},"skills":{},"pi":{"extensions":["npm:configured-extension"],"skills":"/tmp/skills-bundle"}}`
 	if err := os.WriteFile(configPath, []byte(body), 0600); err != nil {
 		t.Fatal(err)
 	}

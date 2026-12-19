@@ -10,7 +10,7 @@ func TestSecretURLsNeverEnterDiagnostics(t *testing.T) {
 		if e := CheckURLSecrets(raw); e == nil || strings.Contains(e.Error(), "supersecret") {
 			t.Fatalf("unsafe error: %v", e)
 		}
-		_, e := Parse([]byte(`{"role":{"resources":[{"url":"`+raw+`","kind":"html"}]}}`), []byte(`{"type":"object"}`))
+		_, e := Parse([]byte(`{"skill":{"resources":[{"url":"`+raw+`","kind":"html"}]}}`), []byte(`{"type":"object"}`))
 		if e == nil || strings.Contains(e.Error(), "supersecret") {
 			t.Fatalf("unsafe validation diagnostic: %v", e)
 		}
