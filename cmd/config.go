@@ -72,6 +72,16 @@ func runConfig(command string, clear bool, output string, overwrite, machine, pl
 			}
 		}
 		if err == nil {
+			skillsPath, pathErr := config.SkillsPath()
+			if pathErr != nil {
+				err = pathErr
+			} else if _, statErr := os.Stat(skillsPath); os.IsNotExist(statErr) {
+				_, err = config.Install(false)
+			} else {
+				err = statErr
+			}
+		}
+		if err == nil {
 			cmd := exec.Command(editor[0], append(editor[1:], path)...)
 			cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 			err = cmd.Run()

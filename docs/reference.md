@@ -46,7 +46,8 @@ Flags follow the command. Omit `--skill` to select all skills.
 
 | Command | Action |
 | --- | --- |
-| `skills list|get NAME|add NAME|update NAME|delete NAME` | Manage skill inheritance stored in `config.json`; `add` and `update` accept `--parents P1,P2` |
+| `skills` | Open private `skills.json` in `$EDITOR` |
+| `skills list|get NAME|add NAME|update NAME|delete NAME` | Manage skill inheritance stored in `skills.json`; `add` and `update` accept `--parents P1,P2` |
 | `config init` | Install bundled skills and Pi settings |
 | `config schema [--out FILE]` | Export source-catalog schema |
 | `sources` | Open `sources.json` in `$EDITOR` |
@@ -79,12 +80,16 @@ test PocKit without fetching production sources.
 
 ### Configuration and validation
 
-For normal commands, PocKit reads the catalog from sibling `sources.json` and skills/Pi settings from `config.json`. Explicit input flags override their corresponding file; each missing file falls back to its embedded default. Legacy `sources` in `config.json` is ignored. The schema remains embedded unless provided explicitly.
+For normal commands, PocKit reads the catalog from sibling `sources.json`, skill inheritance from `skills.json`, and Pi settings from `config.json`. Explicit input flags override their corresponding file; each missing file falls back to its embedded default. Legacy `sources` in `config.json` is ignored. The schema remains embedded unless provided explicitly.
+
+`skills.json` contains the top-level inheritance graph, for example:
+```json
+{ "humanize": [] }
+```
 
 `config.json` contains:
 ```json
 {
-  "skills": { "humanize": [] },
   "pi": {
     "extensions": ["npm:example-extension"],
     "skills": "/private/generated-pi-skills"
@@ -98,9 +103,10 @@ For normal commands, PocKit reads the catalog from sibling `sources.json` and sk
 | Invalid/unreadable installed file | Error, never silent fallback |
 | `config` | Open private `config.json` in `$EDITOR`, creating it from bundled defaults if missing |
 | `sources` | Open private `sources.json` in `$EDITOR`, creating it from bundled sources if missing; no clear/reset option |
-| `config --clear` | Restore bundled defaults in `config.json` |
-| `config init` | Create private `config.json`; `--json` reports its path |
-| `config init --overwrite` | Reset `config.json` to bundled defaults |
+| `skills` | Open private `skills.json` in `$EDITOR`, creating it from bundled defaults if missing |
+| `config --clear` | Restore bundled defaults in `config.json` and `skills.json` |
+| `config init` | Create private `config.json` and `skills.json`; `--json` reports their paths |
+| `config init --overwrite` | Reset both files to bundled defaults |
 | `config schema` | Raw JSON stdout, or `--out FILE`; works even with invalid installed config |
 | Config file writes | Refuse existing files without `--overwrite`; refuse symlinks/nonregular destinations; atomic per file, not across both files |
 | `pi plan` / `pi apply --plan FILE` | Plan then perform a guarded full `~/.pi` removal, reinstall Pi, then configured packages |

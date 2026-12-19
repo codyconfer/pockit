@@ -15,6 +15,27 @@ import (
 	"github.com/spf13/cobra"
 )
 
+func editSkillDefinitions() error {
+	editor := strings.Fields(os.Getenv("EDITOR"))
+	if len(editor) == 0 {
+		return fmt.Errorf("EDITOR is not set; set it to your preferred text editor")
+	}
+	path, err := config.SkillsPath()
+	if err != nil {
+		return err
+	}
+	if _, err = os.Lstat(path); os.IsNotExist(err) {
+		if err = writePrivateDefault(path, data.Skills); err != nil {
+			return err
+		}
+	} else if err != nil {
+		return err
+	}
+	c := exec.Command(editor[0], append(editor[1:], path)...)
+	c.Stdin, c.Stdout, c.Stderr = os.Stdin, os.Stdout, os.Stderr
+	return c.Run()
+}
+
 func newSourcesCommand() *cobra.Command {
 	sources := &cobra.Command{Use: "sources", Short: "Manage the sources catalog", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
 		editor := strings.Fields(os.Getenv("EDITOR"))
@@ -141,7 +162,7 @@ func splitCSV(s string) []string {
 	return out
 }
 func readSkills() (map[string][]string, error) {
-	path, e := config.ConfigPath()
+	path, e := config.SkillsPath()
 	if e != nil {
 		return nil, e
 	}
@@ -151,23 +172,17 @@ func readSkills() (map[string][]string, error) {
 	} else if e != nil {
 		return nil, e
 	}
-	var root struct {
-		Skills map[string][]string `json:"skills"`
-		Roles  map[string][]string `json:"roles"`
-	}
-	if e = json.Unmarshal(b, &root); e != nil {
+	var graph map[string][]string
+	if e = json.Unmarshal(b, &graph); e != nil {
 		return nil, e
 	}
-	if root.Skills == nil {
-		root.Skills = root.Roles
+	if graph == nil {
+		graph = map[string][]string{}
 	}
-	if root.Skills == nil {
-		root.Skills = map[string][]string{}
-	}
-	return root.Skills, nil
+	return graph, nil
 }
 func saveSkills(g map[string][]string) error {
-	path, e := config.ConfigPath()
+	path, e := config.SkillsPath()
 	if e != nil {
 		return e
 	}
@@ -182,22 +197,7 @@ func saveSkills(g map[string][]string) error {
 	if e != nil && !os.IsNotExist(e) {
 		return e
 	}
-	var root map[string]json.RawMessage
-	if len(body) > 0 {
-		if e = json.Unmarshal(body, &root); e != nil {
-			return e
-		}
-	}
-	if root == nil {
-		root = map[string]json.RawMessage{}
-	}
-	skills, e := json.Marshal(g)
-	if e != nil {
-		return e
-	}
-	root["skills"] = skills
-	delete(root, "roles")
-	body, e = json.MarshalIndent(root, "", "  ")
+	body, e = json.MarshalIndent(g, "", "  ")
 	if e != nil {
 		return e
 	}

@@ -93,7 +93,7 @@ func TestConfigCommands(t *testing.T) {
 	run([]string{"config", "--clear"}, Success)
 	run([]string{"config", "init"}, Refused)
 	run([]string{"config", "init", "--overwrite"}, Success)
-	if err := os.WriteFile(filepath.Join(dir, "config.json"), []byte("invalid"), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "skills.json"), []byte("invalid"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	run([]string{"sources", "validate", "--json"}, Invalid)

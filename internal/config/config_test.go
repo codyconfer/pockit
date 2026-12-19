@@ -23,7 +23,7 @@ func TestInstallAndDiscovery(t *testing.T) {
 		t.Fatal(path, err)
 	}
 	paths, err := Install(false)
-	if err != nil || len(paths) != 1 || paths[0] != path {
+	if err != nil || len(paths) != 2 || paths[0] != path || paths[1] != filepath.Join(dir, "skills.json") {
 		t.Fatal(paths, err)
 	}
 	catalog, skills, err := Load()
