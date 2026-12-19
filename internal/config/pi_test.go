@@ -12,11 +12,11 @@ func TestLoadPiSettings(t *testing.T) {
 	if _, err := Install(false); err != nil {
 		t.Fatal(err)
 	}
-	path, err := ConfigPath()
+	path, err := PiPath()
 	if err != nil {
 		t.Fatal(err)
 	}
-	body := []byte(`{"sources":{},"skills":{},"pi":{"extensions":["npm:sample-extension"],"skills":"/tmp/pi-skills"}}`)
+	body := []byte(`{"extensions":["npm:sample-extension"],"skills":"/tmp/pi-skills"}`)
 	if err := os.WriteFile(path, body, 0600); err != nil {
 		t.Fatal(err)
 	}

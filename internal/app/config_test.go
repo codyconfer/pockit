@@ -14,7 +14,7 @@ func TestUserConfigPrecedence(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir, _ := config.Dir()
-	if err := os.WriteFile(filepath.Join(dir, "config.json"), []byte(`{"skills":{"custom":[]}}`), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "skills.json"), []byte(`{"custom":[]}`), 0600); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "sources.json"), []byte(`{"custom":{"resources":[]}}`), 0600); err != nil {
@@ -40,7 +40,7 @@ func TestUserConfigPrecedence(t *testing.T) {
 	if err != nil || s.Catalog["override"].Resources == nil {
 		t.Fatal("explicit inputs did not override", err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "config.json"), []byte(`invalid`), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "skills.json"), []byte(`invalid`), 0600); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := Load(Inputs{}); err == nil {

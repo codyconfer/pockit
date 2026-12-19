@@ -46,7 +46,9 @@ Flags follow the command. Omit `--skill` to select all skills.
 
 | Command | Action |
 | --- | --- |
-| `skills list|get NAME|add NAME|update NAME|delete NAME` | Manage skill inheritance stored in `config.json`; `add` and `update` accept `--parents P1,P2` |
+| `skills` | Open private `skills.json` in `$EDITOR` |
+| `skills list|get NAME|add NAME|update NAME|delete NAME` | Manage skill inheritance stored in `skills.json`; `add` and `update` accept `--parents P1,P2` |
+| `config pi` | Open `pi.json` in `$EDITOR` |
 | `config init` | Install bundled skills and Pi settings |
 | `config schema [--out FILE]` | Export source-catalog schema |
 | `sources` | Open `sources.json` in `$EDITOR` |
@@ -79,16 +81,18 @@ test PocKit without fetching production sources.
 
 ### Configuration and validation
 
-For normal commands, PocKit reads the catalog from sibling `sources.json` and skills/Pi settings from `config.json`. Explicit input flags override their corresponding file; each missing file falls back to its embedded default. Legacy `sources` in `config.json` is ignored. The schema remains embedded unless provided explicitly.
+For normal commands, PocKit reads the catalog from sibling `sources.json`, skill inheritance from `skills.json`, and Pi settings from `pi.json`. Explicit input flags override their corresponding file; each missing file falls back to its embedded default. Legacy `sources` in `config.json` is ignored. The schema remains embedded unless provided explicitly.
 
-`config.json` contains:
+`skills.json` contains the top-level inheritance graph, for example:
+```json
+{ "humanize": [] }
+```
+
+`pi.json` contains:
 ```json
 {
-  "skills": { "humanize": [] },
-  "pi": {
-    "extensions": ["npm:example-extension"],
-    "skills": "/private/generated-pi-skills"
-  }
+  "extensions": ["npm:example-extension"],
+  "skills": "/private/generated-pi-skills"
 }
 ```
 
@@ -98,17 +102,19 @@ For normal commands, PocKit reads the catalog from sibling `sources.json` and sk
 | Invalid/unreadable installed file | Error, never silent fallback |
 | `config` | Open private `config.json` in `$EDITOR`, creating it from bundled defaults if missing |
 | `sources` | Open private `sources.json` in `$EDITOR`, creating it from bundled sources if missing; no clear/reset option |
-| `config --clear` | Restore bundled defaults in `config.json` |
-| `config init` | Create private `config.json`; `--json` reports its path |
-| `config init --overwrite` | Reset `config.json` to bundled defaults |
+| `skills` | Open private `skills.json` in `$EDITOR`, creating it from bundled defaults if missing |
+| `config pi` | Open private `pi.json` in `$EDITOR`, creating it from bundled defaults if missing |
+| `config --clear` | Restore bundled defaults in `config.json`, `skills.json`, and `pi.json` |
+| `config init` | Create private `config.json`, `skills.json`, and `pi.json`; `--json` reports their paths |
+| `config init --overwrite` | Reset all three files to bundled defaults |
 | `config schema` | Raw JSON stdout, or `--out FILE`; works even with invalid installed config |
 | Config file writes | Refuse existing files without `--overwrite`; refuse symlinks/nonregular destinations; atomic per file, not across both files |
-| `pi plan` / `pi apply --plan FILE` | Plan then perform a guarded full `~/.pi` removal, reinstall Pi, then configured packages |
+| `setup pi plan` / `setup pi apply --plan FILE` | Plan then perform a guarded full `~/.pi` removal, reinstall Pi, then configured packages |
 
 Custom skills normally need a matching graph; a skill with no parents uses
 `{"my-skill": []}`. The exported schema describes sources, not inheritance.
 
-The optional `pi` section configures extensions and an optional generated skills package for the destructive reset workflow. Repeated `--extension PACKAGE` flags on `pockit pi plan` replace the configured extension list; `--skills PATH` overrides the configured skills path. The reset plan records a full `.pi` tree fingerprint, package selections, and a fixed Pi `@latest` npm package. Apply prompts for the literal `RESET` only if the tree differs from the plan, rechecks before deleting, then removes all of `.pi`, installs Pi with npm scripts disabled, and installs configured extensions and skills with `pi install`. Review the plan and make sure selected packages and the skill path are trusted; the reset is destructive, and a failure after removal can leave Pi partially reinstalled.
+The optional `pi` section configures extensions and an optional generated skills package for the destructive reset workflow. Repeated `--extension PACKAGE` flags on `pockit setup pi plan` replace the configured extension list; `--skills PATH` overrides the configured skills path. The reset plan records a full `.pi` tree fingerprint, package selections, and a fixed Pi `@latest` npm package. Apply prompts for the literal `RESET` only if the tree differs from the plan, rechecks before deleting, then removes all of `.pi`, installs Pi with npm scripts disabled, and installs configured extensions and skills with `pi install`. Review the plan and make sure selected packages and the skill path are trusted; the reset is destructive, and a failure after removal can leave Pi partially reinstalled.
 
 Validation rejects external schema references without making network requests.
 It also rejects unknown skills or parents, cycles, duplicate parents, malformed

@@ -29,8 +29,14 @@ func newRoot() *cobra.Command {
 		RunE:          func(cmd *cobra.Command, _ []string) error { return cmd.Help() },
 	}
 	root.CompletionOptions.DisableDefaultCmd = true
-	root.AddCommand(newConfigCommand(), newSourcesCommand(), newPiCommand(), newSourceAction("fetch", "Fetch sources"), newSkillsCommand())
+	root.AddCommand(newConfigCommand(), newSourcesCommand(), newSetupCommand(), newSourceAction("fetch", "Fetch sources"), newSkillsCommand())
 	return root
+}
+
+func newSetupCommand() *cobra.Command {
+	cmd := &cobra.Command{Use: "setup", Short: "Set up tools", Args: cobra.NoArgs}
+	cmd.AddCommand(newPiCommand())
+	return cmd
 }
 
 func Run(ctx context.Context, args []string, out, errOut io.Writer) int {

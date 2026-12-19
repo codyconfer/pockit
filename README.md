@@ -24,12 +24,14 @@ produce a partial result when sources are missing or unsupported.
 
 ```text
 pockit config [--clear]
+pockit config pi  # edit pi.json in $EDITOR
 pockit config init [--overwrite] [--json]
 pockit config schema [--out FILE] [--overwrite]
 pockit sources
+pockit skills  # edit skills.json in $EDITOR
 pockit skills list|get NAME|add NAME|update NAME|delete NAME
-pockit pi plan [--out FILE] [--extension PACKAGE] [--skills BUNDLE]
-pockit pi apply --plan FILE
+pockit setup pi plan [--out FILE] [--extension PACKAGE] [--skills BUNDLE]
+pockit setup pi apply --plan FILE
 pockit sources kinds [--json]
 pockit sources validate|plan; pockit fetch [--skill NAME] [--json]
 pockit skills generate [--skill NAME] [--out DIR] [output options]
@@ -47,8 +49,9 @@ Omit `--skill` to select all skills. Common options include `--cache DIR`,
 ./pockit skills list
 ```
 
-The source catalog is stored in `sources.json`; skills and Pi settings remain in
-`config.json`. Existing `sources` entries in `config.json` are not migrated.
+The source catalog is stored in `sources.json`, skill inheritance in
+`skills.json`, and Pi settings in `pi.json`. Existing `sources` entries in
+`config.json` are not migrated.
 
 PocKit uses explicit input files first, then installed user config, then embedded
 defaults. On Linux, user config is in `$XDG_CONFIG_HOME/pockit` or

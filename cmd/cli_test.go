@@ -26,9 +26,9 @@ func TestDispatchErrorsAndHelp(t *testing.T) {
 		{"JSON after terminator is positional", []string{"sources", "plan", "--", "--json"}, Invalid, "", `unknown command "--json"`},
 		{"parsed JSON ignores flag-like skill value", []string{"sources", "plan", "--json", "--skill", "--json=false", "extra"}, Invalid, "json", `unknown command "extra" for "pockit sources plan"`},
 		{"early JSON ignores flag-like skill value", []string{"sources", "plan", "--bogus", "--skill", "--json"}, Invalid, "", "unknown flag: --bogus"},
-		{"bare Pi shows help", []string{"pi"}, Success, "Manage Pi setup", ""},
-		{"reset requires plan", []string{"pi", "apply"}, Invalid, "", `required flag(s) "plan" not set`},
-		{"blank reset extension", []string{"pi", "plan", "--extension", " "}, Invalid, "", "extension cannot be empty"},
+		{"setup Pi shows help", []string{"setup", "pi"}, Success, "Manage Pi setup", ""},
+		{"reset requires plan", []string{"setup", "pi", "apply"}, Invalid, "", `required flag(s) "plan" not set`},
+		{"blank reset extension", []string{"setup", "pi", "plan", "--extension", " "}, Invalid, "", "extension cannot be empty"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			var out, diag bytes.Buffer

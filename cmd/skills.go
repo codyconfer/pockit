@@ -13,7 +13,9 @@ import (
 )
 
 func newSkillsCommand() *cobra.Command {
-	cmd := &cobra.Command{Use: "skills", Short: "Generate and manage skills", Args: cobra.NoArgs}
+	cmd := &cobra.Command{Use: "skills", Short: "Generate and manage skills", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
+		return editSkillDefinitions()
+	}}
 	cmd.AddCommand(newGenerateCommand())
 	for _, subcommand := range newSkillManagementCommand().Commands() {
 		cmd.AddCommand(subcommand)

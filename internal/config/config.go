@@ -91,6 +91,22 @@ func SourcesPath() (string, error) {
 	return filepath.Join(dir, "sources.json"), nil
 }
 
+func SkillsPath() (string, error) {
+	dir, err := Dir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "skills.json"), nil
+}
+
+func PiPath() (string, error) {
+	dir, err := Dir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "pi.json"), nil
+}
+
 func LoadSources() ([]byte, error) {
 	path, err := SourcesPath()
 	if err != nil {
@@ -111,38 +127,48 @@ func Load() (catalog, skills []byte, err error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	path, err := ConfigPath()
+	path, err := SkillsPath()
 	if err != nil {
 		return nil, nil, err
 	}
-	configBody, err := os.ReadFile(path)
+	skills, err = os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
-		return body, data.Skills, nil
+		configPath, pathErr := ConfigPath()
+		if pathErr != nil {
+			return nil, nil, pathErr
+		}
+		legacy, readErr := os.ReadFile(configPath)
+		if readErr != nil && !errors.Is(readErr, os.ErrNotExist) {
+			return nil, nil, fmt.Errorf("read config: %w", readErr)
+		}
+		var root struct {
+			Skills json.RawMessage `json:"skills"`
+			Roles  json.RawMessage `json:"roles"`
+		}
+		if len(legacy) > 0 {
+			if readErr = json.Unmarshal(legacy, &root); readErr != nil {
+				return nil, nil, fmt.Errorf("parse config: %w", readErr)
+			}
+		}
+		skills = root.Skills
+		if len(skills) == 0 {
+			skills = root.Roles
+		}
+		if len(skills) == 0 {
+			skills = data.Skills
+		}
+	} else if err != nil {
+		return nil, nil, fmt.Errorf("read skills: %w", err)
 	}
-	if err != nil {
-		return nil, nil, fmt.Errorf("read config: %w", err)
-	}
-	var root struct {
-		Skills json.RawMessage `json:"skills"`
-		Roles  json.RawMessage `json:"roles"`
-	}
-	if err := json.Unmarshal(configBody, &root); err != nil {
-		return nil, nil, fmt.Errorf("parse config: %w", err)
-	}
-	if len(root.Skills) == 0 {
-		root.Skills = root.Roles
-	}
-	if len(root.Skills) == 0 {
-		return nil, nil, fmt.Errorf("config must contain skills")
-	}
-	return body, root.Skills, nil
+	return body, skills, nil
 }
 
 func Defaults() ([]byte, error) {
-	return json.MarshalIndent(struct {
-		Skills json.RawMessage `json:"skills"`
-		Pi     PiSettings      `json:"pi"`
-	}{Skills: data.Skills, Pi: PiSettings{Extensions: []string{"npm:billion-context-pi"}}}, "", "  ")
+	return []byte("{}\n"), nil
+}
+
+func PiDefaults() ([]byte, error) {
+	return json.MarshalIndent(PiSettings{Extensions: []string{"npm:billion-context-pi"}}, "", "  ")
 }
 
 func Install(overwrite bool) ([]string, error) {
@@ -154,7 +180,11 @@ func Install(overwrite bool) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	return writeFiles(dir, []string{"config.json"}, [][]byte{body}, overwrite)
+	pi, err := PiDefaults()
+	if err != nil {
+		return nil, err
+	}
+	return writeFiles(dir, []string{"config.json", "skills.json", "pi.json"}, [][]byte{body, data.Skills, pi}, overwrite)
 }
 
 func ExportSchema(path string, overwrite bool) error {
