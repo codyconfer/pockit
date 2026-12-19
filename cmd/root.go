@@ -3,7 +3,6 @@ package cmd
 import (
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"os"
 	"strconv"
@@ -23,24 +22,15 @@ func newRoot() *cobra.Command {
 	root := &cobra.Command{
 		Use:           "pockit",
 		Short:         "Offline catalog and role-based skill bundles",
-		Long:          "PocKit: offline catalog and role-based skill bundles.\nOnly sources fetch accesses remote content.",
+		Long:          "PocKit: offline catalog and role-based skill bundles.\nOnly fetch accesses remote content.",
 		SilenceErrors: true,
 		SilenceUsage:  true,
 		Args:          cobra.NoArgs,
 		RunE:          func(cmd *cobra.Command, _ []string) error { return cmd.Help() },
 	}
 	root.CompletionOptions.DisableDefaultCmd = true
-	root.AddCommand(newConfigCommand(), newPiCommand(), newSourcesCommand(), newSkillsCommand())
+	root.AddCommand(newConfigCommand(), newPiCommand(), newKindsCommand(), newSourceAction("validate", "Validate sources"), newSourceAction("plan", "Plan source collection"), newSourceAction("fetch", "Fetch sources"), newSkillsCommand())
 	return root
-}
-
-func commandGroup(name, short string) *cobra.Command {
-	return &cobra.Command{
-		Use: name, Short: short, Args: cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, _ []string) error {
-			return fmt.Errorf("%s requires a subcommand; see %s --help", name, cmd.CommandPath())
-		},
-	}
 }
 
 func Run(ctx context.Context, args []string, out, errOut io.Writer) int {

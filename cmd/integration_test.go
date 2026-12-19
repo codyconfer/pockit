@@ -28,7 +28,7 @@ func TestWorkflowExitContracts(t *testing.T) {
 	cases := []struct {
 		args []string
 		code int
-	}{{[]string{"sources", "validate"}, Success}, {[]string{"sources", "plan", "--role", "custom"}, Success}, {[]string{"sources", "fetch"}, Partial}, {[]string{"skills", "--out", outDir, "--dry-run"}, Partial}, {[]string{"skills", "--out", outDir}, Partial}, {[]string{"skills", "--out", outDir}, Refused}, {[]string{"skills", "--out", outDir, "--overwrite"}, Partial}, {[]string{"sources", "plan", "--role", "absent"}, Invalid}}
+	}{{[]string{"validate"}, Success}, {[]string{"plan", "--role", "custom"}, Success}, {[]string{"fetch"}, Partial}, {[]string{"skills", "--out", outDir, "--dry-run"}, Partial}, {[]string{"skills", "--out", outDir}, Partial}, {[]string{"skills", "--out", outDir}, Refused}, {[]string{"skills", "--out", outDir, "--overwrite"}, Partial}, {[]string{"plan", "--role", "absent"}, Invalid}}
 	for _, c := range cases {
 		var out, diag bytes.Buffer
 		code := Run(context.Background(), append(append(c.args, "--json"), common...), &out, &diag)
@@ -62,7 +62,7 @@ func TestInstalledOfflinePlanOutsideProject(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		binary += ".exe"
 	}
-	cmd := exec.Command(binary, append([]string{"sources", "plan", "--json", "--role", "custom"}, fixtureArgs(t)...)...)
+	cmd := exec.Command(binary, append([]string{"plan", "--json", "--role", "custom"}, fixtureArgs(t)...)...)
 	cmd.Dir = t.TempDir()
 	var out, diag bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &diag

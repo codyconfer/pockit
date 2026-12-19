@@ -21,8 +21,8 @@ It needs no Node.js, Python, agent installation, or external service.
 go mod download
 go build -trimpath -buildvcs=false -ldflags=-buildid= -o /tmp/pockit .
 cd /tmp
-./pockit sources validate --json
-./pockit sources plan --role as-reviewer --json
+./pockit validate --json
+./pockit plan --role as-reviewer --json
 ```
 
 | Make target | Action |
@@ -48,10 +48,10 @@ Flags follow the command. Omit `--role` to select all roles.
 | --- | --- |
 | `config init` | Install editable bundled sources and roles |
 | `config schema [--out FILE]` | Export source-catalog schema |
-| `sources kinds` | List supported catalog `kind` values (`--json` for JSON) |
-| `sources validate` | Validate the whole input, regardless of selected role |
-| `sources plan --json` | Inspect resolved mappings and cache state |
-| `sources fetch` | Explicitly authorize supported remote collection |
+| `kinds` | List supported catalog `kind` values (`--json` for JSON) |
+| `validate` | Validate the whole input, regardless of selected role |
+| `plan --json` | Inspect resolved mappings and cache state |
+| `fetch` | Explicitly authorize supported remote collection |
 | `skills` | Generate from cached content only |
 
 | Flags | Scope and behavior |
@@ -335,7 +335,7 @@ with files on disk, rather than relying on saved state alone.
 | Exit 4 | Stale output or unavailable mappings; distinguish via `needs_rebuild` and `results` |
 | Excluded | Unknown/obsolete files, irrelevant raw-input formatting, unused cache entries, unseen upstream edits |
 
-For remote freshness, explicitly run `sources fetch --refresh` first. Checks
+For remote freshness, explicitly run `fetch --refresh` first. Checks
 never fetch or delete obsolete files.
 
 ### MCP fragments

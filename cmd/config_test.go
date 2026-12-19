@@ -46,10 +46,10 @@ func TestConfigCommands(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "config.json"), []byte("invalid"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	run([]string{"sources", "validate", "--json"}, Invalid)
+	run([]string{"validate", "--json"}, Invalid)
 	run([]string{"config", "schema"}, Success)
 	run([]string{"config", "init", "--overwrite"}, Success)
-	run([]string{"sources", "validate", "--json"}, Success)
+	run([]string{"validate", "--json"}, Success)
 	t.Setenv("EDITOR", "")
 	for _, args := range [][]string{
 		{"config"}, {"config", "absent"}, {"config", "init", "--out", path},

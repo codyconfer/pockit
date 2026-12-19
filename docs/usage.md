@@ -2,7 +2,7 @@
 
 PocKit generates generic offline role skills, or packages them as a Pi extension.
 Review generated files before installing. List accepted source-catalog kind
-values with `pockit sources kinds` (`--json` emits a JSON array). Commands below
+values with `pockit kinds` (`--json` emits a JSON array). Commands below
 use `as-reviewer` as an example; omit `--role` to include all roles.
 
 ## Plain skills

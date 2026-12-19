@@ -10,14 +10,14 @@ Requires Go 1.26.5+ to build. Install with `go install github.com/codyconfer/poc
 
 ```sh
 make build
-./pockit sources validate
-./pockit sources plan --role as-reviewer --json
+./pockit validate
+./pockit plan --role as-reviewer --json
 # Review the plan before authorizing remote collection.
-./pockit sources fetch --role as-reviewer
+./pockit fetch --role as-reviewer
 ./pockit skills --role as-reviewer --out /private/skills
 ```
 
-Only `sources fetch` accesses remote content. Generation is offline and may
+Only `fetch` accesses remote content. Generation is offline and may
 produce a partial result when sources are missing or unsupported.
 
 ## Commands
@@ -28,8 +28,8 @@ pockit config init [--overwrite] [--json]
 pockit config schema [--out FILE] [--overwrite]
 pockit pi plan [--out FILE] [--extension PACKAGE] [--skills BUNDLE]
 pockit pi apply --plan FILE
-pockit sources kinds [--json]
-pockit sources validate|plan|fetch [--role NAME] [--json]
+pockit kinds [--json]
+pockit validate|plan|fetch [--role NAME] [--json]
 pockit skills [--role NAME] [--out DIR] [output options]
 ```
 
