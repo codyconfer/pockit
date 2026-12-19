@@ -9,6 +9,46 @@ import (
 	"testing"
 )
 
+func TestDispatchErrorsAndHelp(t *testing.T) {
+	for _, test := range []struct {
+		name string
+		args []string
+		code int
+		out  string
+		diag string
+	}{
+		{"missing subcommand", []string{"sources"}, Invalid, "", "Usage (flags follow the command):"},
+		{"unknown subcommand", []string{"skills", "unknown", "--json"}, Invalid, "json", "unknown command"},
+		{"flag before JSON", []string{"sources", "plan", "--out", "--json=true"}, Invalid, "json", "flag provided but not defined: -out"},
+		{"fetch flag on generate", []string{"skills", "generate", "--refresh"}, Invalid, "", "flag provided but not defined: -refresh"},
+		{"kinds flags", []string{"sources", "kinds", "--json=true"}, Invalid, "", "sources kinds accepts only --json"},
+		{"input requires explicit files", []string{"input", "--json"}, Invalid, "json", "input requires --sources FILE and --roles FILE"},
+		{"input help stays text", []string{"input", "--json", "--help"}, Success, "Usage of pockit:", ""},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			var out, diag bytes.Buffer
+			if code := Run(context.Background(), test.args, &out, &diag); code != test.code {
+				t.Fatalf("exit=%d want=%d stdout=%q stderr=%q", code, test.code, &out, &diag)
+			}
+			if test.diag == "" && diag.Len() != 0 || !bytes.Contains(diag.Bytes(), []byte(test.diag)) {
+				t.Fatalf("stderr=%q want %q", &diag, test.diag)
+			}
+			if test.out == "json" {
+				var envelope struct {
+					Version int    `json:"version"`
+					OK      *bool  `json:"ok"`
+					Error   string `json:"error"`
+				}
+				if err := json.Unmarshal(out.Bytes(), &envelope); err != nil || envelope.Version != 1 || envelope.OK == nil || *envelope.OK || envelope.Error != test.diag {
+					t.Fatalf("unexpected error response: %q (decode error: %v)", &out, err)
+				}
+			} else if test.out == "" && out.Len() != 0 || !bytes.HasPrefix(out.Bytes(), []byte(test.out)) {
+				t.Fatalf("stdout=%q want %q", &out, test.out)
+			}
+		})
+	}
+}
+
 func TestOfflineCLI(t *testing.T) {
 	var kindsOut, kindsDiag bytes.Buffer
 	if code := Run(context.Background(), []string{"sources", "kinds", "--json"}, &kindsOut, &kindsDiag); code != Success {

@@ -3,15 +3,15 @@ FROM golang:1.26.5-trixie@sha256:f1a132429b98724a904e9b3bdbaed399d8f923203c3e517
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
-COPY cmd ./cmd
+COPY main.go ./
 COPY data ./data
 COPY internal ./internal
 COPY integration ./integration
-RUN test -z "$(gofmt -l cmd data internal integration)" \
+RUN test -z "$(gofmt -l main.go data internal integration)" \
     && go vet ./... \
     && go test ./... \
     && go test -race ./... \
-    && go build -trimpath -buildvcs=false -o /out/pockit ./cmd/pockit \
+    && go build -trimpath -buildvcs=false -o /out/pockit . \
     && go test -c -tags=integration -o /out/packages.test ./integration
 
 FROM node:24-trixie@sha256:5c6e2e57d7dd6652ce6f087ba0328312059d7c77f93baa8751865dbf103f1acb AS hosts

@@ -9,11 +9,11 @@ INTEGRATION_IMAGE ?= pockit-integration
 .PHONY: build install deps test test-race test-integration vet fmt fmt-check check clean help
 
 build: ## Build ./pockit with reproducible build flags
-	$(GO) build -trimpath -buildvcs=false -ldflags=-buildid= -o ./pockit ./cmd/pockit
+	$(GO) build -trimpath -buildvcs=false -ldflags=-buildid= -o ./pockit .
 
 install: ## Build for this machine and install to ~/.local/bin (override BINDIR or PREFIX)
 	@mkdir -p "$(BINDIR)"
-	GOOS="$$($(GO) env GOHOSTOS)" GOARCH="$$($(GO) env GOHOSTARCH)" $(GO) build -trimpath -buildvcs=false -ldflags=-buildid= -o "$(BINDIR)/pockit" ./cmd/pockit
+	GOOS="$$($(GO) env GOHOSTOS)" GOARCH="$$($(GO) env GOHOSTARCH)" $(GO) build -trimpath -buildvcs=false -ldflags=-buildid= -o "$(BINDIR)/pockit" .
 	@printf 'Installed %s\n' "$(BINDIR)/pockit"
 	@if ! printf '%s\n' ":$$PATH:" | grep -Fq -- ":$(BINDIR):"; then \
 		printf 'Add the install directory to your shell PATH:\n  export PATH="%s:$$PATH"\n' "$(BINDIR)"; \
@@ -36,10 +36,10 @@ vet: ## Run go vet
 	$(GO) vet ./...
 
 fmt: ## Format Go source files
-	gofmt -w cmd data internal integration
+	gofmt -w main.go data internal integration
 
 fmt-check: ## Check formatting without modifying files
-	gofmt -l cmd data internal integration | diff -u /dev/null -
+	gofmt -l main.go data internal integration | diff -u /dev/null -
 
 check: fmt-check vet test test-race ## Run formatting, vet, and test checks
 

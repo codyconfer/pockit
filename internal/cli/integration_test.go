@@ -55,7 +55,7 @@ func TestBuiltOfflinePlanOutsideProject(t *testing.T) {
 		t.Fatal(e)
 	}
 	binary := filepath.Join(t.TempDir(), "pockit")
-	build := exec.Command("go", "build", "-trimpath", "-o", binary, "./cmd/pockit")
+	build := exec.Command("go", "build", "-trimpath", "-o", binary, ".")
 	build.Dir = root
 	if b, e := build.CombinedOutput(); e != nil {
 		t.Fatalf("build: %v %s", e, b)

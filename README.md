@@ -6,7 +6,7 @@ content and does not require Node.js, Python, or an external service.
 
 ## Quick start
 
-Requires Go 1.26.5+ to build.
+Requires Go 1.26.5+ to build. Install with `go install github.com/codyconfer/pockit@latest`, or build from a checkout:
 
 ```sh
 make build

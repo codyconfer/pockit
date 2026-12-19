@@ -1,0 +1,180 @@
+package cli
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+
+	"github.com/codyconfer/pockit/internal/skills"
+	uiadapter "github.com/codyconfer/pockit/internal/ui"
+)
+
+func runGenerate(ctx context.Context, args []string, adhoc bool, out, errOut io.Writer) int {
+	o := newCommandOutput("skills / generate", args, out, errOut)
+	var in inputFlags
+	var opts skills.Options
+	var install bool
+	f := newCommandFlags(&in, o)
+	f.StringVar(&opts.Out, "out", "", "output directory (default: user data/pockit/pi-package for Pi output, otherwise private temp; required for --check)")
+	f.BoolVar(&opts.PiExtension, "pi-extension", false, "include a Pi extension package and installation instructions")
+	f.StringVar(&opts.PackageName, "package-name", "", "package name (default: "+skills.DefaultPackageName+"; requires a package output flag)")
+	f.StringVar(&opts.PackageVersion, "package-version", "", "package SemVer (default: "+skills.DefaultPackageVersion+"; requires a package output flag)")
+	f.BoolVar(&install, "install", false, "install the generated Pi package for the current user")
+	f.BoolVar(&opts.DryRun, "dry-run", false, "preview without writing")
+	f.BoolVar(&opts.Check, "check", false, "check cached inputs against output without writing; exit 4 if rebuild needed")
+	f.BoolVar(&opts.Overwrite, "overwrite", false, "explicit replacement permission for regular artifact files")
+	if ok, code := f.parse(args, o); !ok {
+		return code
+	}
+	if adhoc {
+		if in.inputs.Catalog == "" || in.inputs.Inheritance == "" {
+			return o.fail(fmt.Errorf("input requires --sources FILE and --roles FILE"), Invalid)
+		}
+		in.inputs.Embedded = true
+	}
+	nameSet, versionSet := false, false
+	f.Visit(func(f *flag.Flag) {
+		if f.Name == "package-name" {
+			nameSet = true
+		}
+		if f.Name == "package-version" {
+			versionSet = true
+		}
+	})
+	adapter, err := skills.PackageAdapterFor(opts)
+	if err != nil {
+		return o.fail(err, Invalid)
+	}
+	pkg, err := newPackageOutput(adapter)
+	if err != nil {
+		return o.fail(err, Invalid)
+	}
+	if nameSet {
+		if pkg == nil {
+			return o.fail(fmt.Errorf("--package-name requires --pi-extension"), Invalid)
+		}
+		if err := skills.ValidatePackageName(opts.PackageName); err != nil {
+			return o.fail(err, Invalid)
+		}
+	}
+	if versionSet {
+		if pkg == nil {
+			return o.fail(fmt.Errorf("--package-version requires --pi-extension"), Invalid)
+		}
+		if err := skills.ValidatePackageVersion(opts.PackageVersion); err != nil {
+			return o.fail(err, Invalid)
+		}
+	}
+	if pkg != nil && nameSet {
+		if err := pkg.ValidateName(opts.PackageName); err != nil {
+			return o.fail(err, Invalid)
+		}
+	}
+	if opts.Check && opts.Out == "" {
+		return o.fail(fmt.Errorf("--out is required with --check"), Invalid)
+	}
+	if install && (pkg == nil || opts.DryRun || opts.Check) {
+		return o.fail(fmt.Errorf("--install requires --pi-extension and cannot be combined with --dry-run or --check"), Invalid)
+	}
+	if opts.Check && (opts.DryRun || opts.Overwrite) {
+		return o.fail(fmt.Errorf("--check cannot be combined with --dry-run or --overwrite"), Invalid)
+	}
+	// Print directory diagnostics before starting the terminal progress line.
+	if opts.Out == "" {
+		opts.Out, err = defaultBundleDir(pkg)
+		if err != nil {
+			return o.fail(fmt.Errorf("resolve output directory: %w", err), Partial)
+		}
+		if err := o.diagnosticPanel("POCKIT · Output", []string{"Output directory: " + opts.Out}); err != nil {
+			return o.fail(err, Partial)
+		}
+	}
+	o.start()
+	session, plan, err := in.plan()
+	if err != nil {
+		return o.fail(err, Invalid)
+	}
+	if o.progress != nil {
+		opts.Progress = o.progress.Update
+	}
+	r, err := skills.Generate(ctx, plan, session.Store, session.Roles(in.role), opts)
+	if err != nil && !o.machine {
+		o.outputOK(o.finish(false))
+	} else if !o.outputOK(emitGeneration(o, r, opts.Check)) {
+		return Partial
+	}
+	if err != nil {
+		o.warn(err.Error())
+		if errors.Is(err, skills.ErrRefused) {
+			return Refused
+		}
+		return Partial
+	}
+	if r.Installation != nil && pkg != nil {
+		title := "POCKIT · " + pkg.Host()
+		if install {
+			message, err := pkg.install(ctx, opts.Out, opts.PackageName, opts.Overwrite, r.Installation, errOut)
+			if err != nil {
+				o.warn(pkg.Host() + " installation failed (generated files remain available): " + err.Error())
+				if errors.Is(err, skills.ErrRefused) {
+					return Refused
+				}
+				return Partial
+			}
+			if err := o.diagnosticPanel(title, []string{message}); err != nil {
+				return o.fail(err, Partial)
+			}
+		} else if err := o.diagnosticPanel(title, pkg.instructions(r.Installation)); err != nil {
+			return o.fail(err, Partial)
+		}
+	}
+	if r.NeedsRebuild {
+		return Partial
+	}
+	if r.Failed > 0 {
+		if o.machine {
+			o.warn("generation contains unavailable or unsupported mappings; inspect reported results")
+		}
+		return Partial
+	}
+	return Success
+}
+
+func defaultBundleDir(pkg *packageOutput) (string, error) {
+	if pkg == nil {
+		return os.MkdirTemp("", "pockit-skills-")
+	}
+	dataDir := os.Getenv("XDG_DATA_HOME")
+	if !filepath.IsAbs(dataDir) {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return "", err
+		}
+		dataDir = filepath.Join(home, ".local", "share")
+	}
+	return filepath.Abs(filepath.Join(dataDir, "pockit", string(pkg.Type())))
+}
+
+func emitGeneration(o *commandOutput, report skills.Report, check bool) error {
+	err := o.emit(report, report.Failed == 0 && !report.NeedsRebuild)
+	if o.machine {
+		return err
+	}
+	if check && err == nil {
+		message := "Bundle is up to date with current cached inputs."
+		if report.NeedsRebuild {
+			message = "Rebuild needed: bundled output differs from current cached inputs."
+		}
+		err = uiadapter.WritePanel(o.out, "POCKIT · Bundle check", []string{message}, o.plain)
+	}
+	for _, result := range report.Results {
+		if result.Status == "failure" {
+			o.warn(result.Role + " / " + result.ID + ": " + result.Detail)
+		}
+	}
+	return err
+}

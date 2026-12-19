@@ -19,7 +19,7 @@ It needs no Node.js, Python, agent installation, or external service.
 
 ```sh
 go mod download
-go build -trimpath -buildvcs=false -ldflags=-buildid= -o /tmp/pockit ./cmd/pockit
+go build -trimpath -buildvcs=false -ldflags=-buildid= -o /tmp/pockit .
 cd /tmp
 ./pockit sources validate --json
 ./pockit sources plan --role as-reviewer --json
@@ -414,11 +414,11 @@ Tests use temporary directories, fixture catalogs, and local HTTP servers throug
 a test-only transport. There is no production flag to disable network policy.
 
 ```sh
-test -z "$(gofmt -l cmd data internal)"
+test -z "$(gofmt -l main.go data internal integration)"
 go vet ./...
 go test ./...
 go test -race ./...
-go build ./cmd/pockit
+go build .
 ```
 
 For reproducible builds, use `-trimpath -buildvcs=false -ldflags=-buildid=` with
