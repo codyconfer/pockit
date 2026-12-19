@@ -57,7 +57,7 @@ func TestPiPackage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"resources_discover", `const roles: string[] = ["analyst","writer"]`, `join(baseDir, role, "SKILL.md")`} {
+	for _, want := range []string{"resources_discover", `const skills: string[] = ["analyst","writer"]`, `join(baseDir, skill, "SKILL.md")`} {
 		if !strings.Contains(string(entry), want) {
 			t.Fatalf("entry missing %q", want)
 		}
@@ -70,11 +70,11 @@ func TestPiPackage(t *testing.T) {
 	opts.Out = filepath.Join(t.TempDir(), "selected")
 	selected, err := Generate(ctx, plan, store, []string{"writer"}, opts)
 	if err != nil || selected.Written != 9 {
-		t.Fatalf("selected role generation: %v", err)
+		t.Fatalf("selected skill generation: %v", err)
 	}
 	entry, _ = os.ReadFile(filepath.Join(opts.Out, "index.ts"))
 	if strings.Contains(string(entry), "analyst") {
-		t.Fatal("unselected role registered")
+		t.Fatal("unselected skill registered")
 	}
 }
 

@@ -1,6 +1,6 @@
 # Verification
 
-The current implementation supports generic offline role skills and Pi extension
+The current implementation supports generic offline skill skills and Pi extension
 packages.
 
 Run the standard checks with:

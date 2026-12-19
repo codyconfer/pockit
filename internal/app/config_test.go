@@ -14,7 +14,10 @@ func TestUserConfigPrecedence(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir, _ := config.Dir()
-	if err := os.WriteFile(filepath.Join(dir, "config.json"), []byte(`{"sources":{"custom":{"resources":[]}},"roles":{"custom":[]}}`), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "config.json"), []byte(`{"skills":{"custom":[]}}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "sources.json"), []byte(`{"custom":{"resources":[]}}`), 0600); err != nil {
 		t.Fatal(err)
 	}
 	s, err := Load(Inputs{})
@@ -26,14 +29,14 @@ func TestUserConfigPrecedence(t *testing.T) {
 		t.Fatal("embedded inputs not isolated", err)
 	}
 	catalog := filepath.Join(t.TempDir(), "sources.json")
-	roles := filepath.Join(t.TempDir(), "roles.json")
+	skills := filepath.Join(t.TempDir(), "skills.json")
 	if err := os.WriteFile(catalog, []byte(`{"override":{"resources":[]}}`), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(roles, []byte(`{"override":[]}`), 0600); err != nil {
+	if err := os.WriteFile(skills, []byte(`{"override":[]}`), 0600); err != nil {
 		t.Fatal(err)
 	}
-	s, err = Load(Inputs{Catalog: catalog, Inheritance: roles})
+	s, err = Load(Inputs{Catalog: catalog, Inheritance: skills})
 	if err != nil || s.Catalog["override"].Resources == nil {
 		t.Fatal("explicit inputs did not override", err)
 	}

@@ -21,16 +21,16 @@ func Open(in Inputs, cacheDir string) (*Session, error) {
 	}
 	return &Session{Service: s, Store: store}, nil
 }
-func (s *Session) Plan(role string) (planning.Report, error) {
-	r, e := s.Service.Resolve(role)
+func (s *Session) Plan(skill string) (planning.Report, error) {
+	r, e := s.Service.Resolve(skill)
 	if e != nil {
 		return planning.Report{}, e
 	}
-	return planning.Build(r, role, s.Store.Status), nil
+	return planning.Build(r, skill, s.Store.Status), nil
 }
-func (s *Session) Roles(role string) []string {
-	if role != "" {
-		return []string{role}
+func (s *Session) Skills(skill string) []string {
+	if skill != "" {
+		return []string{skill}
 	}
 	return s.Service.Catalog.Names()
 }

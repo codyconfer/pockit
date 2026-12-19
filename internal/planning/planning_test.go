@@ -15,7 +15,7 @@ func TestEveryContextAccountedFor(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	g, e := inheritance.Parse(data.Roles, c)
+	g, e := inheritance.Parse(data.Skills, c)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -24,11 +24,11 @@ func TestEveryContextAccountedFor(t *testing.T) {
 		t.Fatal(e)
 	}
 	plan := Build(r, "", nil)
-	// Derive the expected count from the input graph, not a fixed base role.
+	// Derive the expected count from the input graph, not a fixed base skill.
 	var count func(string) int
-	count = func(role string) int {
-		total := len(c[role].Resources)
-		for _, parent := range g[role] {
+	count = func(skill string) int {
+		total := len(c[skill].Resources)
+		for _, parent := range g[skill] {
 			total += count(parent)
 		}
 		return total
@@ -61,19 +61,19 @@ func TestLocalBundleMappings(t *testing.T) {
 		output    string
 		fetchable bool
 	}{
-		{"markdown", Reference, "role/references/ID.md", true},
-		{"gh_script", Script, "role/scripts/ID.sh", true},
-		{"html", Document, "role/bundle-index.json", true},
-		{"text", Document, "role/bundle-index.json", true},
-		{"json", Document, "role/bundle-index.json", true},
-		{"mcp_endpoint", Endpoint, "role/mcp-servers.json", false},
-		{"gh_project", Pointer, "role/sources.json", false},
-		{"future", Unsupported, "role/sources.json", false},
+		{"markdown", Reference, "skill/references/ID.md", true},
+		{"gh_script", Script, "skill/scripts/ID.sh", true},
+		{"html", Document, "skill/bundle-index.json", true},
+		{"text", Document, "skill/bundle-index.json", true},
+		{"json", Document, "skill/bundle-index.json", true},
+		{"mcp_endpoint", Endpoint, "skill/mcp-servers.json", false},
+		{"gh_project", Pointer, "skill/sources.json", false},
+		{"future", Unsupported, "skill/sources.json", false},
 	} {
 		t.Run(test.kind, func(t *testing.T) {
-			resolved := []inheritance.Resolved{{Key: "source", URL: "https://example.com/source.sh", Contexts: []inheritance.Context{{Role: "role", Origin: "base", Inherited: true, Source: catalog.Source{Kind: test.kind}}}}}
+			resolved := []inheritance.Resolved{{Key: "source", URL: "https://example.com/source.sh", Contexts: []inheritance.Context{{Skill: "skill", Origin: "base", Inherited: true, Source: catalog.Source{Kind: test.kind}}}}}
 			calls := 0
-			plan := Build(resolved, "role", func(id string) string {
+			plan := Build(resolved, "skill", func(id string) string {
 				calls++
 				if id != ID("source") {
 					t.Fatal("changed identity")

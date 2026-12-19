@@ -64,7 +64,7 @@ func TestInstallPiExtension(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			args := []string{"skills", "--json", "--pi-extension", "--out", bundle, "--cache", filepath.Join(dir, "cache")}
+			args := []string{"skills", "generate", "--json", "--pi-extension", "--out", bundle, "--cache", filepath.Join(dir, "cache")}
 			for name, content := range map[string]string{"catalog": `{"custom":{"resources":[]}}`, "schema": `{"type":"object"}`, "inheritance": `{"custom":[]}`} {
 				path := filepath.Join(dir, name+".json")
 				if err := os.WriteFile(path, []byte(content), 0600); err != nil {
@@ -79,6 +79,7 @@ func TestInstallPiExtension(t *testing.T) {
 				}
 			}
 			if stable {
+				// Omit the explicit output directory to exercise the platform default.
 				args = append(args[:4], args[6:]...)
 			}
 			if test.name != "manual-output" {
@@ -151,7 +152,7 @@ func TestInstallPiExtension(t *testing.T) {
 
 func TestInstallRequiresPiExtension(t *testing.T) {
 	var out, diag bytes.Buffer
-	if code := Run(context.Background(), []string{"skills", "--install", "--out", t.TempDir()}, &out, &diag); code != Invalid || !strings.Contains(diag.String(), "requires --pi-extension") {
+	if code := Run(context.Background(), []string{"skills", "generate", "--install", "--out", t.TempDir()}, &out, &diag); code != Invalid || !strings.Contains(diag.String(), "requires --pi-extension") {
 		t.Fatalf("code=%d stderr=%s", code, &diag)
 	}
 }

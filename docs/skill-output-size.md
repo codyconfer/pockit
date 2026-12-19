@@ -12,11 +12,11 @@ mappings and shortened the loading guide. The totals below have not been
 remeasured since those changes. See
 [JSON compatibility changes](reference.md#json-compatibility-changes).
 
-Both generator versions used the same `data/sources.json`, `data/roles.json`, and
+Both generator versions used the same `data/sources.json`, `data/skills.json`, and
 local cache snapshot, with no changes to the cache or source fetches. The numbers
 measure the initial entrypoint load, excluding references read afterward.
 
-| Role | Before bytes | After bytes | Before estimated tokens | After estimated tokens | Reduction |
+| Skill | Before bytes | After bytes | Before estimated tokens | After estimated tokens | Reduction |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | as-grafana-engineer | 11,161 | 1,275 | 2,791 | 319 | 88.6% |
 | as-reviewer | 39,856 | 1,781 | 9,964 | 446 | 95.5% |
@@ -24,7 +24,7 @@ measure the initial entrypoint load, excluding references read afterward.
 
 Token estimates use `ceil(UTF-8 bytes / 4)`, rounded independently for each row.
 This is a rough estimate rather than a model tokenizer's count. Actual savings
-vary with the model, source content, cache availability, and selected roles.
+vary with the model, source content, cache availability, and selected skills.
 
 The nine packaged source files, including inherited copies, were byte-identical
 between versions. `sources.json` and `mcp-servers.json` were unchanged too. Every
@@ -38,12 +38,12 @@ Run both binaries with the same explicit inputs, writing to separate output
 directories:
 
 ```sh
-pockit-before skills --sources data/sources.json --roles data/roles.json \
+pockit-before skills generate --sources data/sources.json --skills data/skills.json \
   --cache /private/cache-snapshot --out /private/before --json
-pockit-after skills --sources data/sources.json --roles data/roles.json \
+pockit-after skills generate --sources data/sources.json --skills data/skills.json \
   --cache /private/cache-snapshot --out /private/after --json
 wc -c /private/before/*/SKILL.md /private/after/*/SKILL.md
-pockit-after skills --sources data/sources.json --roles data/roles.json \
+pockit-after skills generate --sources data/sources.json --skills data/skills.json \
   --cache /private/cache-snapshot --out /private/after --check --json
 ```
 
@@ -54,7 +54,7 @@ in the new format. Neither generation nor checks make network requests.
 ## Regression evidence
 
 - `TestCompactEntrypoints`: ordinary and Pi bundles, readable labels, local links,
-  exact source bytes, inherited copies, safety directives, empty roles, compact
+  exact source bytes, inherited copies, safety directives, empty skills, compact
   metadata, deterministic artifacts and fingerprints.
 - `TestCompactEntrypointIndependentOfSourceSize`: changing a source from one byte
   to 100,000 bytes does not change `SKILL.md`.

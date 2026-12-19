@@ -36,7 +36,7 @@ type Entry struct {
 }
 type Report struct {
 	Version int            `json:"version"`
-	Role    string         `json:"role,omitempty"`
+	Skill   string         `json:"skill,omitempty"`
 	Entries []Entry        `json:"entries"`
 	Summary map[string]int `json:"summary"`
 }
@@ -46,8 +46,8 @@ func Classify(kind, url string) Action { return sourcekind.Lookup(kind, url).Act
 
 func ScriptPath(id, raw string) string { return sourcekind.ScriptPath(id, raw) }
 
-func Build(resolved []inheritance.Resolved, role string, status func(string) string) Report {
-	r := Report{Version: 1, Role: role, Entries: []Entry{}, Summary: map[string]int{}}
+func Build(resolved []inheritance.Resolved, skill string, status func(string) string) Report {
+	r := Report{Version: 1, Skill: skill, Entries: []Entry{}, Summary: map[string]int{}}
 	for _, source := range resolved {
 		e := Entry{ID: ID(source.Key), URL: source.URL, Mappings: []Mapping{}, CacheStatus: "absent"}
 		if status != nil {
@@ -56,7 +56,7 @@ func Build(resolved []inheritance.Resolved, role string, status func(string) str
 		for _, ctx := range source.Contexts {
 			policy := sourcekind.Lookup(ctx.Source.Kind, source.URL)
 			e.Fetchable = e.Fetchable || policy.Fetchable
-			e.Mappings = append(e.Mappings, Mapping{Context: ctx, Action: policy.Action, Output: policy.Output(ctx.Role, e.ID, e.URL)})
+			e.Mappings = append(e.Mappings, Mapping{Context: ctx, Action: policy.Action, Output: policy.Output(ctx.Skill, e.ID, e.URL)})
 			r.Summary[string(policy.Action)]++
 		}
 		r.Entries = append(r.Entries, e)

@@ -98,7 +98,7 @@ func runHost(t *testing.T, host string) {
 	h.must("pi", "--version")
 	out := filepath.Join(h.dir, "package with spaces")
 	for _, version := range []string{"1.0.0", "1.1.0"} {
-		args := append([]string{"skills", flag, "--out", out, "--package-name", packageName, "--package-version", version}, h.args...)
+		args := append([]string{"skills", "generate", flag, "--out", out, "--package-name", packageName, "--package-version", version}, h.args...)
 		installArgs := append([]string{}, args...)
 		if version != "1.0.0" {
 			installArgs = append(installArgs, "--overwrite")
@@ -124,7 +124,7 @@ func runHost(t *testing.T, host string) {
 		h.discover(host, out)
 		before := snapshot(t, out)
 		// A refused install must not mutate either the bundle or installed copy.
-		refused := append([]string{"skills", flag, "--out", out, "--package-name", packageName, "--install"}, h.args...)
+		refused := append([]string{"skills", "generate", flag, "--out", out, "--package-name", packageName, "--install"}, h.args...)
 		_, stderr, err := h.command("pockit", refused...)
 		var exit *exec.ExitError
 		if !errors.As(err, &exit) || exit.ExitCode() != 3 {
@@ -153,8 +153,8 @@ func (h *harness) discover(host, out string) {
 func assertResources(t *testing.T, root string) {
 	t.Helper()
 	refID := planning.ID("https://example.com/SKILL.md")
-	for _, role := range []string{"fixture-base", "fixture-child"} {
-		dir := filepath.Join(root, role)
+	for _, skill := range []string{"fixture-base", "fixture-child"} {
+		dir := filepath.Join(root, skill)
 		if err := skills.ValidateMetadata(read(t, filepath.Join(dir, "SKILL.md"))); err != nil {
 			t.Fatal(err)
 		}
@@ -176,7 +176,7 @@ func assertResources(t *testing.T, root string) {
 		var index []skills.BundleSource
 		decode(t, read(t, filepath.Join(dir, "bundle-index.json")), &index)
 		if len(index) != 5 {
-			t.Fatalf("%s lost a source mapping: %+v", role, index)
+			t.Fatalf("%s lost a source mapping: %+v", skill, index)
 		}
 		for _, source := range index {
 			for _, path := range source.LocalPaths {

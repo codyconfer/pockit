@@ -10,7 +10,7 @@ import (
 
 type Graph map[string][]string
 type Context struct {
-	Role      string         `json:"role"`
+	Skill     string         `json:"skill"`
 	Origin    string         `json:"origin"`
 	Index     int            `json:"index"`
 	Path      []string       `json:"path"`
@@ -33,7 +33,7 @@ func Parse(b []byte, c catalog.Catalog) (Graph, error) {
 	}
 	for name, parents := range g {
 		if _, ok := c[name]; !ok {
-			return nil, fmt.Errorf("unknown inheritance role %q", name)
+			return nil, fmt.Errorf("unknown inheritance skill %q", name)
 		}
 		seen := map[string]bool{}
 		for _, p := range parents {
@@ -71,13 +71,13 @@ func Parse(b []byte, c catalog.Catalog) (Graph, error) {
 	}
 	return g, nil
 }
-func Resolve(c catalog.Catalog, g Graph, role string) ([]Resolved, error) {
+func Resolve(c catalog.Catalog, g Graph, skill string) ([]Resolved, error) {
 	names := c.Names()
-	if role != "" {
-		if _, ok := c[role]; !ok {
-			return nil, fmt.Errorf("unknown selected role %q", role)
+	if skill != "" {
+		if _, ok := c[skill]; !ok {
+			return nil, fmt.Errorf("unknown selected skill %q", skill)
 		}
-		names = []string{role}
+		names = []string{skill}
 	}
 	out := []Resolved{}
 	positions := map[string]int{}
@@ -94,7 +94,7 @@ func Resolve(c catalog.Catalog, g Graph, role string) ([]Resolved, error) {
 				positions[key] = pos
 				out = append(out, Resolved{Key: key, URL: s.URL, Contexts: []Context{}})
 			}
-			out[pos].Contexts = append(out[pos].Contexts, Context{Role: selected, Origin: origin, Index: i, Path: append([]string(nil), path...), Inherited: origin != selected, Source: s})
+			out[pos].Contexts = append(out[pos].Contexts, Context{Skill: selected, Origin: origin, Index: i, Path: append([]string(nil), path...), Inherited: origin != selected, Source: s})
 		}
 		parents := append([]string(nil), g[origin]...)
 		sort.Strings(parents)

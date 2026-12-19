@@ -14,13 +14,13 @@ import (
 func fixtureArgs(t *testing.T) []string {
 	t.Helper()
 	dir := t.TempDir()
-	files := map[string]string{"catalog.json": `{"custom":{"resources":[{"url":"https://127.0.0.1/a.md","kind":"gh_file_md"},{"url":"https://example.com/board","kind":"gh_project"},{"url":"https://example.com/mcp","kind":"mcp_endpoint"}]}}`, "schema.json": `{"type":"object"}`, "roles.json": `{"custom":[]}`}
+	files := map[string]string{"catalog.json": `{"custom":{"resources":[{"url":"https://127.0.0.1/a.md","kind":"gh_file_md"},{"url":"https://example.com/board","kind":"gh_project"},{"url":"https://example.com/mcp","kind":"mcp_endpoint"}]}}`, "schema.json": `{"type":"object"}`, "skills.json": `{"custom":[]}`}
 	for name, body := range files {
 		if e := os.WriteFile(filepath.Join(dir, name), []byte(body), 0600); e != nil {
 			t.Fatal(e)
 		}
 	}
-	return []string{"--catalog", filepath.Join(dir, "catalog.json"), "--schema", filepath.Join(dir, "schema.json"), "--inheritance", filepath.Join(dir, "roles.json"), "--cache", filepath.Join(dir, "cache")}
+	return []string{"--catalog", filepath.Join(dir, "catalog.json"), "--schema", filepath.Join(dir, "schema.json"), "--inheritance", filepath.Join(dir, "skills.json"), "--cache", filepath.Join(dir, "cache")}
 }
 func TestWorkflowExitContracts(t *testing.T) {
 	common := fixtureArgs(t)
@@ -28,7 +28,7 @@ func TestWorkflowExitContracts(t *testing.T) {
 	cases := []struct {
 		args []string
 		code int
-	}{{[]string{"validate"}, Success}, {[]string{"plan", "--role", "custom"}, Success}, {[]string{"fetch"}, Partial}, {[]string{"skills", "--out", outDir, "--dry-run"}, Partial}, {[]string{"skills", "--out", outDir}, Partial}, {[]string{"skills", "--out", outDir}, Refused}, {[]string{"skills", "--out", outDir, "--overwrite"}, Partial}, {[]string{"plan", "--role", "absent"}, Invalid}}
+	}{{[]string{"sources", "validate"}, Success}, {[]string{"sources", "plan", "--skill", "custom"}, Success}, {[]string{"fetch"}, Partial}, {[]string{"skills", "generate", "--out", outDir, "--dry-run"}, Partial}, {[]string{"skills", "generate", "--out", outDir}, Partial}, {[]string{"skills", "generate", "--out", outDir}, Refused}, {[]string{"skills", "generate", "--out", outDir, "--overwrite"}, Partial}, {[]string{"sources", "plan", "--skill", "absent"}, Invalid}}
 	for _, c := range cases {
 		var out, diag bytes.Buffer
 		code := Run(context.Background(), append(append(c.args, "--json"), common...), &out, &diag)
@@ -62,7 +62,7 @@ func TestInstalledOfflinePlanOutsideProject(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		binary += ".exe"
 	}
-	cmd := exec.Command(binary, append([]string{"plan", "--json", "--role", "custom"}, fixtureArgs(t)...)...)
+	cmd := exec.Command(binary, append([]string{"sources", "plan", "--json", "--skill", "custom"}, fixtureArgs(t)...)...)
 	cmd.Dir = t.TempDir()
 	var out, diag bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &diag
@@ -70,10 +70,10 @@ func TestInstalledOfflinePlanOutsideProject(t *testing.T) {
 		t.Fatalf("offline plan: %v stderr=%s", e, diag.String())
 	}
 	var report struct {
-		Role    string            `json:"role"`
+		Skill   string            `json:"skill"`
 		Entries []json.RawMessage `json:"entries"`
 	}
-	if e := json.Unmarshal(out.Bytes(), &report); e != nil || report.Role != "custom" || len(report.Entries) != 3 {
+	if e := json.Unmarshal(out.Bytes(), &report); e != nil || report.Skill != "custom" || len(report.Entries) != 3 {
 		t.Fatalf("plan: %v %s", e, out.String())
 	}
 }

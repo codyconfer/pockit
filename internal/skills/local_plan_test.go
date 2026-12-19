@@ -71,8 +71,8 @@ func TestResolvedLocalPlanOfflineBundle(t *testing.T) {
 		}
 		for _, entry := range plan.Entries {
 			for _, mapping := range entry.Mappings {
-				if !mapping.Context.Inherited || mapping.Context.Origin != "base" || mapping.Context.Role != "child" {
-					t.Fatal("lost selected-role provenance")
+				if !mapping.Context.Inherited || mapping.Context.Origin != "base" || mapping.Context.Skill != "child" {
+					t.Fatal("lost selected-skill provenance")
 				}
 				if strings.Contains(mapping.Output, "://") {
 					t.Fatal("nonlocal output", mapping.Output)

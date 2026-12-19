@@ -8,7 +8,7 @@ The container build runs formatting checks, `go vet ./...`, `go test ./...`, and
 `go test -race ./...`, then compiles the tagged integration test. Ordinary
 `go test ./...` does not require Pi installed.
 
-The Pi integration test generates a package from an explicit two-role catalog
+The Pi integration test generates a package from an explicit two-skill catalog
 and verified local cache fixture, installs it, upgrades it, and checks discovery,
 manifest metadata, source bytes, deterministic `--check`, and overwrite refusal.
 It does not fetch sources or execute scripts. The test does not cover model

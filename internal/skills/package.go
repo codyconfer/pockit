@@ -14,7 +14,7 @@ type PackageAdapter interface {
 	Host() string
 	ValidateName(string) error
 	SkillPath(string) string
-	Artifacts(roles []string, name, version string) []Artifact
+	Artifacts(skills []string, name, version string) []Artifact
 	Installation(out, name string) (*Installation, error)
 }
 
@@ -24,8 +24,8 @@ func (packageAdapter) Type() PackageType              { return PiPackage }
 func (packageAdapter) Host() string                   { return "Pi" }
 func (packageAdapter) ValidateName(name string) error { return ValidatePackageName(name) }
 func (packageAdapter) SkillPath(path string) string   { return path }
-func (packageAdapter) Artifacts(roles []string, name, version string) []Artifact {
-	return piArtifacts(roles, name, version)
+func (packageAdapter) Artifacts(skills []string, name, version string) []Artifact {
+	return piArtifacts(skills, name, version)
 }
 func (packageAdapter) Installation(out, _ string) (*Installation, error) {
 	return piInstallation(out)

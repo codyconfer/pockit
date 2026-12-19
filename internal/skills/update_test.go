@@ -28,7 +28,7 @@ func TestLinkedMarkdownAndOfflineUpdates(t *testing.T) {
 		if err := store.Write(id, cache.Record{URL: url, Outcome: "success", MIME: "text/markdown; charset=utf-8"}, bodies[i]); err != nil {
 			t.Fatal(err)
 		}
-		plan.Entries = append(plan.Entries, planning.Entry{ID: id, URL: url, CacheStatus: "success", Mappings: []planning.Mapping{{Action: action, Context: inheritance.Context{Role: "reviewer"}}}})
+		plan.Entries = append(plan.Entries, planning.Entry{ID: id, URL: url, CacheStatus: "success", Mappings: []planning.Mapping{{Action: action, Context: inheritance.Context{Skill: "reviewer"}}}})
 	}
 	out := filepath.Join(t.TempDir(), "bundle")
 	opts := Options{Out: out, Check: true}

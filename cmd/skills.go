@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 
 	"github.com/codyconfer/pockit/internal/skills"
@@ -12,7 +13,12 @@ import (
 )
 
 func newSkillsCommand() *cobra.Command {
-	return newGenerateCommand()
+	cmd := &cobra.Command{Use: "skills", Short: "Generate and manage skills", Args: cobra.NoArgs}
+	cmd.AddCommand(newGenerateCommand())
+	for _, subcommand := range newSkillManagementCommand().Commands() {
+		cmd.AddCommand(subcommand)
+	}
+	return cmd
 }
 
 func newGenerateCommand() *cobra.Command {
@@ -20,7 +26,7 @@ func newGenerateCommand() *cobra.Command {
 	var opts skills.Options
 	var install, machine, plain bool
 	cmd := &cobra.Command{
-		Use: "skills", Short: "Generate skill bundles", Args: cobra.NoArgs,
+		Use: "generate", Short: "Generate skill bundles", Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			o := commandOutput{out: cmd.OutOrStdout(), errOut: cmd.ErrOrStderr(), title: "skills", machine: machine, plain: plain}
 			return result(runGenerate(cmd.Context(), in, opts, install, cmd.Flags().Changed("package-name"), cmd.Flags().Changed("package-version"), &o))
@@ -29,7 +35,7 @@ func newGenerateCommand() *cobra.Command {
 	in.bindCobra(cmd)
 	bindOutputFlags(cmd, &machine, &plain)
 	flags := cmd.Flags()
-	flags.StringVar(&opts.Out, "out", "", "output directory (default: current directory; required for --check)")
+	flags.StringVar(&opts.Out, "out", "", "output directory (default: current directory, or user data directory with --pi-extension; required for --check)")
 	flags.BoolVar(&opts.PiExtension, "pi-extension", false, "include a Pi extension package and installation instructions")
 	flags.StringVar(&opts.PackageName, "package-name", "", "package name (default: "+skills.DefaultPackageName+"; requires --pi-extension)")
 	flags.StringVar(&opts.PackageVersion, "package-version", "", "package SemVer (default: "+skills.DefaultPackageVersion+"; requires --pi-extension)")
@@ -97,7 +103,7 @@ func runGenerate(ctx context.Context, in inputFlags, opts skills.Options, instal
 	if o.progress != nil {
 		opts.Progress = o.progress.Update
 	}
-	r, err := skills.Generate(ctx, plan, session.Store, session.Roles(in.role), opts)
+	r, err := skills.Generate(ctx, plan, session.Store, session.Skills(in.skill), opts)
 	if err != nil && !o.machine {
 		o.outputOK(o.finish(false))
 	} else if !o.outputOK(emitGeneration(o, r, opts.Check)) {
@@ -140,8 +146,19 @@ func runGenerate(ctx context.Context, in inputFlags, opts skills.Options, instal
 	return Success
 }
 
-func defaultBundleDir(_ *packageOutput) (string, error) {
-	return filepath.Abs(".")
+func defaultBundleDir(pkg *packageOutput) (string, error) {
+	if pkg == nil {
+		return filepath.Abs(".")
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	dataDir := os.Getenv("XDG_DATA_HOME")
+	if !filepath.IsAbs(dataDir) {
+		dataDir = filepath.Join(home, ".local", "share")
+	}
+	return filepath.Join(dataDir, "pockit", string(pkg.Type())), nil
 }
 
 func emitGeneration(o *commandOutput, report skills.Report, check bool) error {
@@ -158,7 +175,7 @@ func emitGeneration(o *commandOutput, report skills.Report, check bool) error {
 	}
 	for _, result := range report.Results {
 		if result.Status == "failure" {
-			o.warn(result.Role + " / " + result.ID + ": " + result.Detail)
+			o.warn(result.Skill + " / " + result.ID + ": " + result.Detail)
 		}
 	}
 	return err

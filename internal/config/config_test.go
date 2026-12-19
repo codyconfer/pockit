@@ -26,24 +26,24 @@ func TestInstallAndDiscovery(t *testing.T) {
 	if err != nil || len(paths) != 1 || paths[0] != path {
 		t.Fatal(paths, err)
 	}
-	catalog, roles, err := Load()
+	catalog, skills, err := Load()
 	if err != nil {
 		t.Fatal("could not load installed defaults", err)
 	}
-	var gotCatalog, wantCatalog, gotRoles, wantRoles any
+	var gotCatalog, wantCatalog, gotSkills, wantSkills any
 	if err := json.Unmarshal(catalog, &gotCatalog); err != nil {
 		t.Fatal(err)
 	}
 	if err := json.Unmarshal(data.Catalog, &wantCatalog); err != nil {
 		t.Fatal(err)
 	}
-	if err := json.Unmarshal(roles, &gotRoles); err != nil {
+	if err := json.Unmarshal(skills, &gotSkills); err != nil {
 		t.Fatal(err)
 	}
-	if err := json.Unmarshal(data.Roles, &wantRoles); err != nil {
+	if err := json.Unmarshal(data.Skills, &wantSkills); err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(gotCatalog, wantCatalog) || !reflect.DeepEqual(gotRoles, wantRoles) {
+	if !reflect.DeepEqual(gotCatalog, wantCatalog) || !reflect.DeepEqual(gotSkills, wantSkills) {
 		t.Fatal("wrong installed defaults")
 	}
 	info, err := os.Stat(path)

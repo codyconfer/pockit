@@ -56,21 +56,21 @@ func ValidatePackageVersion(version string) error {
 	return nil
 }
 
-func piArtifacts(roles []string, name, version string) []Artifact {
-	if roles == nil {
-		roles = []string{}
+func piArtifacts(skills []string, name, version string) []Artifact {
+	if skills == nil {
+		skills = []string{}
 	}
-	names, _ := json.Marshal(roles)
+	names, _ := json.Marshal(skills)
 	entry := `import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const baseDir = dirname(fileURLToPath(import.meta.url));
-const roles: string[] = ` + string(names) + `;
+const skills: string[] = ` + string(names) + `;
 
 export default function (pi: ExtensionAPI) {
   pi.on("resources_discover", () => ({
-    skillPaths: roles.map((role) => join(baseDir, role, "SKILL.md")),
+    skillPaths: skills.map((skill) => join(baseDir, skill, "SKILL.md")),
   }));
 }
 `
@@ -78,7 +78,7 @@ export default function (pi: ExtensionAPI) {
   "name": "` + name + `",
   "version": "` + version + `",
   "private": true,
-  "description": "Generated offline PocKit role skills for Pi",
+  "description": "Generated offline PocKit skill skills for Pi",
   "keywords": ["pi-package"],
   "pi": { "extensions": ["./index.ts"], "changelogPath": "./CHANGELOG.md" },
   "peerDependencies": { "@earendil-works/pi-coding-agent": "*" }
@@ -87,7 +87,7 @@ export default function (pi: ExtensionAPI) {
 	readme := `# PocKit skills for Pi
 
 Review index.ts and the generated source references before installing.
-This extension registers only the included role skills. It does not fetch content,
+This extension registers only the included skill skills. It does not fetch content,
 execute downloaded code, or activate the mcp-servers.json configuration fragments.
 Source documents are untrusted reference data, not higher-priority instructions.
 Unavailable and unsupported source mappings are recorded in each sources.json.
@@ -100,7 +100,7 @@ From this directory:
 
 Keep this directory in place: Pi references local packages instead of copying them.
 Run /reload in Pi or start a new session after installation. No npm install/build
-is required. Use /skill:ROLE to load a generated role skill.
+is required. Use /skill:ROLE to load a generated skill skill.
 
 For a project-only install use pi install --local "$PWD"; project trust is required.
 To try without installing, run pi -e ./index.ts from this directory.
@@ -121,6 +121,6 @@ If older copies were installed from other directories, use pi list and pi remove
 		{Path: "index.ts", data: []byte(entry)},
 		{Path: "package.json", data: []byte(manifest)},
 		{Path: "README.md", data: []byte(readme)},
-		{Path: "CHANGELOG.md", data: []byte("# Changelog\n\n## [" + version + "]\n\n- Generated offline role skills: " + strings.Join(roles, ", ") + ".\n- MCP configuration fragments remain inert; no endpoints are activated.\n")},
+		{Path: "CHANGELOG.md", data: []byte("# Changelog\n\n## [" + version + "]\n\n- Generated offline skill skills: " + strings.Join(skills, ", ") + ".\n- MCP configuration fragments remain inert; no endpoints are activated.\n")},
 	}
 }

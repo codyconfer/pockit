@@ -19,7 +19,7 @@ func TestOfflineBundleDocumentsAndLinkContext(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	roles := []string{"base", "child"}
+	skills := []string{"base", "child"}
 	type fixture struct {
 		url, mime string
 		action    planning.Action
@@ -45,12 +45,12 @@ func TestOfflineBundleDocumentsAndLinkContext(t *testing.T) {
 			}
 		}
 		entry := planning.Entry{ID: id, URL: f.url, CacheStatus: store.Status(id)}
-		for _, role := range roles {
-			entry.Mappings = append(entry.Mappings, planning.Mapping{Action: f.action, Context: inheritance.Context{Role: role}})
+		for _, skill := range skills {
+			entry.Mappings = append(entry.Mappings, planning.Mapping{Action: f.action, Context: inheritance.Context{Skill: skill}})
 		}
 		plan.Entries = append(plan.Entries, entry)
 	}
-	r, err := Build(context.Background(), plan, store, roles, Options{})
+	r, err := Build(context.Background(), plan, store, skills, Options{})
 	if err != nil || r.Failed != 2 {
 		t.Fatalf("build: %v, failures %d", err, r.Failed)
 	}
@@ -58,13 +58,13 @@ func TestOfflineBundleDocumentsAndLinkContext(t *testing.T) {
 	for _, a := range r.Artifacts {
 		artifacts[a.Path] = a.data
 	}
-	for _, role := range roles {
+	for _, skill := range skills {
 		var index []BundleSource
-		if err := json.Unmarshal(artifacts[role+"/bundle-index.json"], &index); err != nil {
+		if err := json.Unmarshal(artifacts[skill+"/bundle-index.json"], &index); err != nil {
 			t.Fatal(err)
 		}
 		if len(index) != len(fixtures) {
-			t.Fatalf("incomplete index for %s", role)
+			t.Fatalf("incomplete index for %s", skill)
 		}
 		byURL := map[string]BundleSource{}
 		for i, source := range index {
@@ -85,11 +85,11 @@ func TestOfflineBundleDocumentsAndLinkContext(t *testing.T) {
 				t.Fatalf("bad index entry: %+v", source)
 			}
 			path := source.LocalPaths[0]
-			body, ok := artifacts[role+"/"+path]
+			body, ok := artifacts[skill+"/"+path]
 			if !ok || !bytes.Equal(body, f.body) {
 				t.Fatalf("original bytes missing: %s", path)
 			}
-			if !strings.Contains(string(artifacts[role+"/SKILL.md"]), "("+path+")") {
+			if !strings.Contains(string(artifacts[skill+"/SKILL.md"]), "("+path+")") {
 				t.Fatalf("unlinked artifact: %s", path)
 			}
 		}

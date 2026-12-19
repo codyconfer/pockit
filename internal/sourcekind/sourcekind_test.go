@@ -24,14 +24,14 @@ func TestKindPolicies(t *testing.T) {
 				if p.Action != group.action || p.Fetchable != group.fetchable || p.Connection != group.connection || p.Failure != group.failure {
 					t.Fatalf("unexpected policy: %+v", p)
 				}
-				if got := p.Output("role", "id", "https://example.com/tool.sh?x=1"); got != "role/"+group.output {
+				if got := p.Output("skill", "id", "https://example.com/tool.sh?x=1"); got != "skill/"+group.output {
 					t.Fatalf("output=%s", got)
 				}
 				if got := p.LocalPath("id", "https://example.com/tool.sh?x=1", "text/html; charset=utf-8"); got != group.local {
 					t.Fatalf("local=%s", got)
 				}
 				missing := Lookup(kind, "")
-				if missing.Action != Missing || missing.Fetchable || missing.Failure != "missing" || missing.Output("role", "id", "") != "role/sources.json" || missing.LocalPath("id", "", "") != "" {
+				if missing.Action != Missing || missing.Fetchable || missing.Failure != "missing" || missing.Output("skill", "id", "") != "skill/sources.json" || missing.LocalPath("id", "", "") != "" {
 					t.Fatalf("missing URL did not override kind: %+v", missing)
 				}
 			})

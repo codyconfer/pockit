@@ -8,7 +8,7 @@ Catalog + inheritance → validate → resolve plan → explicit fetch → priva
                                       └──────────────────────────────┤
                                                         offline generation
                                                                  ↓
-                                      role skills / Pi package
+                                      skill skills / Pi package
 ```
 
 ## Build and development
@@ -21,8 +21,8 @@ It needs no Node.js, Python, agent installation, or external service.
 go mod download
 go build -trimpath -buildvcs=false -ldflags=-buildid= -o /tmp/pockit .
 cd /tmp
-./pockit validate --json
-./pockit plan --role as-reviewer --json
+./pockit sources validate --json
+./pockit sources plan --skill as-reviewer --json
 ```
 
 | Make target | Action |
@@ -42,23 +42,25 @@ credentials.
 
 ## Commands and flags
 
-Flags follow the command. Omit `--role` to select all roles.
+Flags follow the command. Omit `--skill` to select all skills.
 
 | Command | Action |
 | --- | --- |
-| `config init` | Install editable bundled sources and roles |
+| `skills list|get NAME|add NAME|update NAME|delete NAME` | Manage skill inheritance stored in `config.json`; `add` and `update` accept `--parents P1,P2` |
+| `config init` | Install bundled skills and Pi settings |
 | `config schema [--out FILE]` | Export source-catalog schema |
-| `kinds` | List supported catalog `kind` values (`--json` for JSON) |
-| `validate` | Validate the whole input, regardless of selected role |
-| `plan --json` | Inspect resolved mappings and cache state |
+| `sources` | Open `sources.json` in `$EDITOR` |
+| `sources kinds` | List supported catalog `kind` values (`--json` for JSON) |
+| `sources validate` | Validate the whole input, regardless of selected skill |
+| `sources plan --json` | Inspect resolved mappings and cache state |
 | `fetch` | Explicitly authorize supported remote collection |
-| `skills` | Generate from cached content only |
+| `skills generate` | Generate from cached content only |
 
 | Flags | Scope and behavior |
 | --- | --- |
 | `--catalog FILE` / `--sources FILE` | Catalog override (aliases) |
-| `--inheritance FILE` / `--roles FILE` | Role graph override (aliases) |
-| `--schema FILE`, `--role NAME`, `--cache DIR` | Schema, selected role, private cache |
+| `--inheritance FILE` / `--skills FILE` | Skill graph override (aliases) |
+| `--schema FILE`, `--skill NAME`, `--cache DIR` | Schema, selected skill, private cache |
 | `--json`, `--plain` | Full JSON report / plain text without panels or cursor controls |
 | `--refresh` | Fetch: recollect successful cached URLs |
 | `--concurrency N` | Fetch: 1 to 8 workers, default 8 |
@@ -77,15 +79,12 @@ test PocKit without fetching production sources.
 
 ### Configuration and validation
 
-For normal commands, PocKit reads catalog sources and role inheritance from one
-root config object. Explicit input flags override their corresponding section;
-missing config falls back to embedded defaults. The schema remains embedded unless
-provided explicitly.
+For normal commands, PocKit reads the catalog from sibling `sources.json` and skills/Pi settings from `config.json`. Explicit input flags override their corresponding file; each missing file falls back to its embedded default. Legacy `sources` in `config.json` is ignored. The schema remains embedded unless provided explicitly.
 
+`config.json` contains:
 ```json
 {
-  "sources": { "humanize": { "resources": [] } },
-  "roles": { "humanize": [] },
+  "skills": { "humanize": [] },
   "pi": {
     "extensions": ["npm:example-extension"],
     "skills": "/private/generated-pi-skills"
@@ -98,6 +97,7 @@ provided explicitly.
 | Installed config | OS user config directory under `pockit`; Linux: `$XDG_CONFIG_HOME/pockit` or `~/.config/pockit` |
 | Invalid/unreadable installed file | Error, never silent fallback |
 | `config` | Open private `config.json` in `$EDITOR`, creating it from bundled defaults if missing |
+| `sources` | Open private `sources.json` in `$EDITOR`, creating it from bundled sources if missing; no clear/reset option |
 | `config --clear` | Restore bundled defaults in `config.json` |
 | `config init` | Create private `config.json`; `--json` reports its path |
 | `config init --overwrite` | Reset `config.json` to bundled defaults |
@@ -105,14 +105,14 @@ provided explicitly.
 | Config file writes | Refuse existing files without `--overwrite`; refuse symlinks/nonregular destinations; atomic per file, not across both files |
 | `pi plan` / `pi apply --plan FILE` | Plan then perform a guarded full `~/.pi` removal, reinstall Pi, then configured packages |
 
-Custom roles normally need a matching graph; a role with no parents uses
-`{"my-role": []}`. The exported schema describes sources, not inheritance.
+Custom skills normally need a matching graph; a skill with no parents uses
+`{"my-skill": []}`. The exported schema describes sources, not inheritance.
 
 The optional `pi` section configures extensions and an optional generated skills package for the destructive reset workflow. Repeated `--extension PACKAGE` flags on `pockit pi plan` replace the configured extension list; `--skills PATH` overrides the configured skills path. The reset plan records a full `.pi` tree fingerprint, package selections, and a fixed Pi `@latest` npm package. Apply prompts for the literal `RESET` only if the tree differs from the plan, rechecks before deleting, then removes all of `.pi`, installs Pi with npm scripts disabled, and installs configured extensions and skills with `pi install`. Review the plan and make sure selected packages and the skill path are trusted; the reset is destructive, and a failure after removal can leave Pi partially reinstalled.
 
 Validation rejects external schema references without making network requests.
-It also rejects unknown roles or parents, cycles, duplicate parents, malformed
-formats, and duplicate nonempty URLs within a role. Empty URLs and extensible
+It also rejects unknown skills or parents, cycles, duplicate parents, malformed
+formats, and duplicate nonempty URLs within a skill. Empty URLs and extensible
 kinds stay visible even when PocKit cannot fetch them.
 
 ### Exit statuses and writes
@@ -120,7 +120,7 @@ kinds stay visible even when PocKit cannot fetch them.
 | Code | Meaning |
 | --- | --- |
 | 0 | Complete success or help |
-| 2 | Invalid command, input, options, or role |
+| 2 | Invalid command, input, options, or skill |
 | 3 | Refused overwrite or unsafe output path |
 | 4 | Partial fetch/generation, stale `--check`, cancellation, installation or I/O failure |
 
@@ -130,16 +130,16 @@ artifacts, pass `--overwrite`. Each file write is atomic; updating the directory
 tree is not a single transaction. If you cancel, completed artifacts may remain.
 PocKit does not delete unrelated or obsolete files.
 
-## Roles, provenance, and dispositions
+## Skills, provenance, and dispositions
 
-`data/roles.json` maps each role to its parents. In the bundled graph,
+`data/skills.json` maps each skill to its parents. In the bundled graph,
 `as-grafana-engineer` has no parents and `as-reviewer` inherits from it. Custom
-inputs can define other roles. Inheritance shares references, but grants no
+inputs can define other skills. Inheritance shares references, but grants no
 credentials, permissions, or operational authority. It also does not tell you
 whether annotations are still current.
 
 PocKit groups identical URLs deterministically and keeps every direct and
-inherited context: the selected role, origin/index, graph path, and annotations,
+inherited context: the selected skill, origin/index, graph path, and annotations,
 including conflicts. Missing URLs get distinct origin/index identities. IDs are
 full SHA-256 identity hashes. Plans keep mappings and cache state for every
 context, including unknown metadata fields and explicit nulls.
@@ -185,7 +185,7 @@ policy in place alongside PocKit's network protections. PocKit treats source
 files as data: it does not execute fetched code or follow source `SKILL.md`
 instructions.
 
-PocKit attempts each URL once per collection, even if it fails. Roles share
+PocKit attempts each URL once per collection, even if it fails. Skills share
 successful cache entries. Reports include outcomes, identities, and provenance,
 but no tokens, authorization headers, or remote error bodies. A failed refresh
 is still reported as a failure; earlier content-addressed bytes may remain until
@@ -213,7 +213,7 @@ discovery without activating endpoints or executing downloaded code. You need
 Pi to use the package, but PocKit itself does not need Node.js.
 
 ```sh
-pockit skills --role as-reviewer --out /private/pockit-pi --pi-extension
+pockit skills generate --skill as-reviewer --out /private/pockit-pi --pi-extension
 # Review extension and private reference data before installation.
 pi install /private/pockit-pi
 ```
@@ -228,15 +228,15 @@ in place. For a project-only installation, run
 | Pi, no `--out` | Stable `~/.local/share/pockit/pi-package`, or absolute `$XDG_DATA_HOME/pockit/pi-package` |
 | Standalone, no `--out` | New private system temp directory; path on stderr; not automatically removed |
 | Explicit `--out DIR` | Overrides either default |
-| Repeated generation | Requires `--overwrite`; the registered list is replaced with the selected roles |
+| Repeated generation | Requires `--overwrite`; the registered list is replaced with the selected skills |
 | `--install` | Requires Pi on `PATH`; runs `pi install` with absolute output path after all artifacts are written |
 | Install failure | Exit 4; generated files remain; Pi stdout/stderr go to stderr to preserve JSON stdout |
 
 ```sh
 # Generate and install at the stable path.
-pockit skills --role as-reviewer --pi-extension --install
+pockit skills generate --skill as-reviewer --pi-extension --install
 # Update the same package.
-pockit skills --role as-reviewer --pi-extension --install --overwrite --package-version 1.1.0
+pockit skills generate --skill as-reviewer --pi-extension --install --overwrite --package-version 1.1.0
 ```
 
 PocKit runs installation only when you pass `--install`. If all package files
@@ -282,8 +282,8 @@ ROLE/
     └── README.md               # prerequisites, when scripts are present
 ```
 
-- Each selected role gets its own copies of inherited sources, so you do not
-  need a separate base skill. Omit `--role` to generate all configured wrappers.
+- Each selected skill gets its own copies of inherited sources, so you do not
+  need a separate base skill. Omit `--skill` to generate all configured wrappers.
 - `SKILL.md` links use readable catalog labels, falling back to URLs, and are
   sorted by source ID. Read only references relevant to your task. Larger source
   files do not enlarge the wrapper; adding sources adds links.
@@ -317,9 +317,9 @@ dependencies, authenticate, or retrieve secrets.
 ### Offline update checks
 
 ```sh
-pockit skills --out /private/skills --check --json
+pockit skills generate --out /private/skills --check --json
 # Review changes, then explicitly rebuild.
-pockit skills --out /private/skills --overwrite --json
+pockit skills generate --out /private/skills --overwrite --json
 ```
 
 `bundle-state.json` records SHA-256 digests of expected artifacts and an aggregate
@@ -329,8 +329,8 @@ with files on disk, rather than relying on saved state alone.
 | Check property | Behavior |
 | --- | --- |
 | JSON | `fingerprint`, `needs_rebuild`, `changed` paths |
-| Rebuild triggers | Missing/modified output, changed cache bytes, provenance, roles/options, or generator output |
-| Required options | Explicit `--out`; same roles, host output flag, package name, and version as generation |
+| Rebuild triggers | Missing/modified output, changed cache bytes, provenance, skills/options, or generator output |
+| Required options | Explicit `--out`; same skills, host output flag, package name, and version as generation |
 | Writes | None; no overwrite permission needed |
 | Exit 4 | Stale output or unavailable mappings; distinguish via `needs_rebuild` and `results` |
 | Excluded | Unknown/obsolete files, irrelevant raw-input formatting, unused cache entries, unseen upstream edits |
