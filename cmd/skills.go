@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 
 	"github.com/codyconfer/pockit/internal/skills"
@@ -13,26 +12,24 @@ import (
 )
 
 func newSkillsCommand() *cobra.Command {
-	cmd := commandGroup("skills", "Generate skill bundles")
-	cmd.AddCommand(newGenerateCommand("generate", "Generate a skill bundle", false))
-	return cmd
+	return newGenerateCommand()
 }
 
-func newGenerateCommand(name, short string, adhoc bool) *cobra.Command {
+func newGenerateCommand() *cobra.Command {
 	var in inputFlags
 	var opts skills.Options
 	var install, machine, plain bool
 	cmd := &cobra.Command{
-		Use: name, Short: short, Args: cobra.NoArgs,
+		Use: "skills", Short: "Generate skill bundles", Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			o := commandOutput{out: cmd.OutOrStdout(), errOut: cmd.ErrOrStderr(), title: "skills / generate", machine: machine, plain: plain}
-			return result(runGenerate(cmd.Context(), in, opts, install, adhoc, cmd.Flags().Changed("package-name"), cmd.Flags().Changed("package-version"), &o))
+			o := commandOutput{out: cmd.OutOrStdout(), errOut: cmd.ErrOrStderr(), title: "skills", machine: machine, plain: plain}
+			return result(runGenerate(cmd.Context(), in, opts, install, cmd.Flags().Changed("package-name"), cmd.Flags().Changed("package-version"), &o))
 		},
 	}
 	in.bindCobra(cmd)
 	bindOutputFlags(cmd, &machine, &plain)
 	flags := cmd.Flags()
-	flags.StringVar(&opts.Out, "out", "", "output directory (default: user data/pockit/pi-package for Pi output, otherwise private temp; required for --check)")
+	flags.StringVar(&opts.Out, "out", "", "output directory (default: current directory; required for --check)")
 	flags.BoolVar(&opts.PiExtension, "pi-extension", false, "include a Pi extension package and installation instructions")
 	flags.StringVar(&opts.PackageName, "package-name", "", "package name (default: "+skills.DefaultPackageName+"; requires --pi-extension)")
 	flags.StringVar(&opts.PackageVersion, "package-version", "", "package SemVer (default: "+skills.DefaultPackageVersion+"; requires --pi-extension)")
@@ -43,13 +40,7 @@ func newGenerateCommand(name, short string, adhoc bool) *cobra.Command {
 	return cmd
 }
 
-func runGenerate(ctx context.Context, in inputFlags, opts skills.Options, install, adhoc, nameSet, versionSet bool, o *commandOutput) int {
-	if adhoc {
-		if in.inputs.Catalog == "" || in.inputs.Inheritance == "" {
-			return o.fail(fmt.Errorf("input requires --sources FILE and --roles FILE"), Invalid)
-		}
-		in.inputs.Embedded = true
-	}
+func runGenerate(ctx context.Context, in inputFlags, opts skills.Options, install, nameSet, versionSet bool, o *commandOutput) int {
 	adapter, err := skills.PackageAdapterFor(opts)
 	if err != nil {
 		return o.fail(err, Invalid)
@@ -149,19 +140,8 @@ func runGenerate(ctx context.Context, in inputFlags, opts skills.Options, instal
 	return Success
 }
 
-func defaultBundleDir(pkg *packageOutput) (string, error) {
-	if pkg == nil {
-		return os.MkdirTemp("", "pockit-skills-")
-	}
-	dataDir := os.Getenv("XDG_DATA_HOME")
-	if !filepath.IsAbs(dataDir) {
-		home, err := os.UserHomeDir()
-		if err != nil {
-			return "", err
-		}
-		dataDir = filepath.Join(home, ".local", "share")
-	}
-	return filepath.Abs(filepath.Join(dataDir, "pockit", string(pkg.Type())))
+func defaultBundleDir(_ *packageOutput) (string, error) {
+	return filepath.Abs(".")
 }
 
 func emitGeneration(o *commandOutput, report skills.Report, check bool) error {

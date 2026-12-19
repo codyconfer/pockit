@@ -18,8 +18,8 @@ func TestDefaultProgressCommands(t *testing.T) {
 		{[]string{"sources", "validate"}, Success, "100%"},
 		{[]string{"sources", "plan"}, Success, "100%"},
 		{[]string{"sources", "fetch"}, Partial, "100%"},
-		{[]string{"skills", "generate", "--out", filepath.Join(t.TempDir(), "skills"), "--dry-run"}, Partial, "100%"},
-		{[]string{"skills", "generate", "--out", filepath.Join(t.TempDir(), "pi"), "--pi-extension"}, Partial, "100%"},
+		{[]string{"skills", "--out", filepath.Join(t.TempDir(), "skills"), "--dry-run"}, Partial, "100%"},
+		{[]string{"skills", "--out", filepath.Join(t.TempDir(), "pi"), "--pi-extension"}, Partial, "100%"},
 		{[]string{"sources", "plan", "--role", "absent"}, Invalid, "0%"},
 	} {
 		t.Run(test.args[0]+"/"+test.args[1]+"/"+test.want, func(t *testing.T) {

@@ -11,7 +11,7 @@ import (
 
 func TestOfflineBundleCheckCLI(t *testing.T) {
 	dir := t.TempDir()
-	args := []string{"skills", "generate", "--json", "--out", filepath.Join(dir, "out"), "--cache", filepath.Join(dir, "cache")}
+	args := []string{"skills", "--json", "--out", filepath.Join(dir, "out"), "--cache", filepath.Join(dir, "cache")}
 	for name, body := range map[string]string{"catalog": `{"custom":{"resources":[]}}`, "schema": `{"type":"object"}`, "inheritance": `{"custom":[]}`} {
 		path := filepath.Join(dir, name+".json")
 		if err := os.WriteFile(path, []byte(body), 0600); err != nil {

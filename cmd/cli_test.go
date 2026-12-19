@@ -19,9 +19,8 @@ func TestDispatchErrorsAndHelp(t *testing.T) {
 	}{
 		{"missing subcommand", []string{"sources"}, Invalid, "", "sources requires a subcommand"},
 		{"unknown subcommand", []string{"skills", "unknown"}, Invalid, "", `unknown command "unknown"`},
-		{"unknown subcommand with JSON", []string{"skills", "unknown", "--json"}, Invalid, "json", "unknown flag: --json"},
 		{"flag before JSON", []string{"sources", "plan", "--out", "--json=true"}, Invalid, "json", "unknown flag: --out"},
-		{"fetch flag on generate", []string{"skills", "generate", "--refresh"}, Invalid, "", "unknown flag: --refresh"},
+		{"fetch flag on generate", []string{"skills", "--refresh"}, Invalid, "", "unknown flag: --refresh"},
 		{"JSON reset to false", []string{"sources", "plan", "--bogus", "--json", "--json=false"}, Invalid, "", "unknown flag: --bogus"},
 		{"JSON after terminator is positional", []string{"sources", "plan", "--", "--json"}, Invalid, "", `unknown command "--json"`},
 		{"parsed JSON ignores flag-like role value", []string{"sources", "plan", "--json", "--role", "--json=false", "extra"}, Invalid, "json", `unknown command "extra" for "pockit sources plan"`},
@@ -29,8 +28,6 @@ func TestDispatchErrorsAndHelp(t *testing.T) {
 		{"bare Pi shows help", []string{"pi"}, Success, "Manage Pi setup", ""},
 		{"reset requires plan", []string{"pi", "reset-apply"}, Invalid, "", `required flag(s) "plan" not set`},
 		{"blank reset extension", []string{"pi", "reset-plan", "--extension", " "}, Invalid, "", "extension cannot be empty"},
-		{"input requires explicit files", []string{"input", "--json"}, Invalid, "json", "input requires --sources FILE and --roles FILE"},
-		{"input uses Cobra help", []string{"input", "--json", "--help"}, Success, "Generate from explicit input files", ""},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			var out, diag bytes.Buffer
@@ -142,7 +139,7 @@ func TestPiExtensionCLI(t *testing.T) {
 		{"dry", true, Success}, {"write", false, Success}, {"refused", false, Refused},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			args := append([]string{"skills", "generate", "--json", "--pi-extension", "--out", filepath.Join(dir, "bundle"), "--cache", filepath.Join(dir, "cache")}, inputs...)
+			args := append([]string{"skills", "--json", "--pi-extension", "--out", filepath.Join(dir, "bundle"), "--cache", filepath.Join(dir, "cache")}, inputs...)
 			if test.dry {
 				args = append(args, "--dry-run")
 			}
@@ -168,7 +165,7 @@ func TestHumanPiPackagePrintsInstall(t *testing.T) {
 	for _, mode := range []string{"default", "plain"} {
 		t.Run(mode, func(t *testing.T) {
 			bundle := filepath.Join(t.TempDir(), "bundle with spaces")
-			args := []string{"skills", "generate", "--pi-extension", "--out", bundle, "--cache", filepath.Join(t.TempDir(), "cache")}
+			args := []string{"skills", "--pi-extension", "--out", bundle, "--cache", filepath.Join(t.TempDir(), "cache")}
 			if mode == "plain" {
 				args = append(args, "--plain")
 			}
@@ -201,7 +198,7 @@ func TestHumanPiPackagePrintsInstall(t *testing.T) {
 
 func TestPartialPiPackagePrintsInstall(t *testing.T) {
 	var out, diag bytes.Buffer
-	code := Run(context.Background(), []string{"skills", "generate", "--json", "--pi-extension", "--out", filepath.Join(t.TempDir(), "bundle"), "--cache", filepath.Join(t.TempDir(), "cache")}, &out, &diag)
+	code := Run(context.Background(), []string{"skills", "--json", "--pi-extension", "--out", filepath.Join(t.TempDir(), "bundle"), "--cache", filepath.Join(t.TempDir(), "cache")}, &out, &diag)
 	if code != Partial || !json.Valid(out.Bytes()) || !bytes.Contains(out.Bytes(), []byte(`"installation"`)) || !bytes.Contains(diag.Bytes(), []byte("pi install ")) {
 		t.Fatalf("code=%d stdout=%s stderr=%s", code, out.String(), diag.String())
 	}

@@ -14,7 +14,7 @@ make build
 ./pockit sources plan --role as-reviewer --json
 # Review the plan before authorizing remote collection.
 ./pockit sources fetch --role as-reviewer
-./pockit skills generate --role as-reviewer --out /private/skills
+./pockit skills --role as-reviewer --out /private/skills
 ```
 
 Only `sources fetch` accesses remote content. Generation is offline and may
@@ -30,8 +30,7 @@ pockit pi reset-plan [--out FILE] [--extension PACKAGE] [--skills BUNDLE]
 pockit pi reset-apply --plan FILE
 pockit sources kinds [--json]
 pockit sources validate|plan|fetch [--role NAME] [--json]
-pockit skills generate [--role NAME] [--out DIR] [output options]
-pockit input --sources FILE --roles FILE [--out DIR] [output options]
+pockit skills [--role NAME] [--out DIR] [output options]
 ```
 
 Omit `--role` to select all roles. Common options include `--cache DIR`,
@@ -46,8 +45,7 @@ Omit `--role` to select all roles. Common options include `--cache DIR`,
 
 PocKit uses explicit input files first, then installed user config, then embedded
 defaults. On Linux, user config is in `$XDG_CONFIG_HOME/pockit` or
-`~/.config/pockit`. Use `input` to generate a one-off bundle from explicit
-sources and roles without using installed config.
+`~/.config/pockit`.
 
 ## Documentation
 

@@ -8,7 +8,7 @@ use `as-reviewer` as an example; omit `--role` to include all roles.
 ## Plain skills
 
 ```sh
-pockit skills generate --role as-reviewer --out /private/skills
+pockit skills --role as-reviewer --out /private/skills
 ```
 
 The output contains one directory per role, with `SKILL.md`, offline source
@@ -18,7 +18,7 @@ cached content only and may produce a partial result if sources are unavailable.
 ## Pi extension
 
 ```sh
-pockit skills generate --role as-reviewer --pi-extension --out /private/pockit-pi
+pockit skills --role as-reviewer --pi-extension --out /private/pockit-pi
 pi install /private/pockit-pi
 ```
 

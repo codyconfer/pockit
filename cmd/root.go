@@ -30,7 +30,7 @@ func newRoot() *cobra.Command {
 		RunE:          func(cmd *cobra.Command, _ []string) error { return cmd.Help() },
 	}
 	root.CompletionOptions.DisableDefaultCmd = true
-	root.AddCommand(newConfigCommand(), newPiCommand(), newSourcesCommand(), newSkillsCommand(), newGenerateCommand("input", "Generate from explicit input files", true))
+	root.AddCommand(newConfigCommand(), newPiCommand(), newSourcesCommand(), newSkillsCommand())
 	return root
 }
 

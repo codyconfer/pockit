@@ -25,7 +25,7 @@ func TestPackageVersionValidation(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			outDir := filepath.Join(t.TempDir(), "out")
-			args := append([]string{"skills", "generate", "--json", "--out", outDir}, test.flags...)
+			args := append([]string{"skills", "--json", "--out", outDir}, test.flags...)
 			var out, diag bytes.Buffer
 			if code := Run(context.Background(), args, &out, &diag); code != Invalid || !json.Valid(out.Bytes()) || !strings.Contains(diag.String(), test.message) {
 				t.Fatalf("code=%d out=%s diag=%s", code, &out, &diag)
