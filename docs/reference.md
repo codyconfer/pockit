@@ -232,7 +232,7 @@ in place. For a project-only installation, run
 | Mode | Destination / behavior |
 | --- | --- |
 | Pi, no `--out` | Stable `~/.local/share/pockit/pi-package`, or absolute `$XDG_DATA_HOME/pockit/pi-package` |
-| Standalone, no `--out` | New private system temp directory; path on stderr; not automatically removed |
+| Standalone, no `--out` | `./skills` in the current directory |
 | Explicit `--out DIR` | Overrides either default |
 | Repeated generation | Requires `--overwrite`; the registered list is replaced with the selected skills |
 | `--install` | Requires Pi on `PATH`; runs `pi install` with absolute output path after all artifacts are written |

@@ -1,11 +1,26 @@
 package cmd
 
 import (
+	"path/filepath"
 	"reflect"
 	"testing"
 
 	"github.com/codyconfer/pockit/internal/skills"
 )
+
+func TestDefaultStandaloneBundleDir(t *testing.T) {
+	got, err := defaultBundleDir(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := filepath.Abs("skills")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != want {
+		t.Fatalf("default bundle dir = %q, want %q", got, want)
+	}
+}
 
 func TestPackageOutputPi(t *testing.T) {
 	adapter, err := skills.PackageAdapterFor(skills.Options{PiExtension: true})

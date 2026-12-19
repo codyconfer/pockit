@@ -37,7 +37,7 @@ func newGenerateCommand() *cobra.Command {
 	in.bindCobra(cmd)
 	bindOutputFlags(cmd, &machine, &plain)
 	flags := cmd.Flags()
-	flags.StringVar(&opts.Out, "out", "", "output directory (default: current directory, or user data directory with --pi-extension; required for --check)")
+	flags.StringVar(&opts.Out, "out", "", "output directory (default: ./skills, or user data directory with --pi-extension; required for --check)")
 	flags.BoolVar(&opts.PiExtension, "pi-extension", false, "include a Pi extension package and installation instructions")
 	flags.StringVar(&opts.PackageName, "package-name", "", "package name (default: "+skills.DefaultPackageName+"; requires --pi-extension)")
 	flags.StringVar(&opts.PackageVersion, "package-version", "", "package SemVer (default: "+skills.DefaultPackageVersion+"; requires --pi-extension)")
@@ -150,7 +150,7 @@ func runGenerate(ctx context.Context, in inputFlags, opts skills.Options, instal
 
 func defaultBundleDir(pkg *packageOutput) (string, error) {
 	if pkg == nil {
-		return filepath.Abs(".")
+		return filepath.Abs("skills")
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
