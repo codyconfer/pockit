@@ -10,6 +10,7 @@ import (
 )
 
 func TestDispatchErrorsAndHelp(t *testing.T) {
+	t.Setenv("EDITOR", "")
 	for _, test := range []struct {
 		name string
 		args []string
@@ -17,7 +18,7 @@ func TestDispatchErrorsAndHelp(t *testing.T) {
 		out  string
 		diag string
 	}{
-		{"old sources group removed", []string{"sources"}, Invalid, "", `unknown command "sources" for "pockit"`},
+		{"sources opens editor", []string{"sources"}, Invalid, "", "EDITOR is not set"},
 		{"unknown subcommand", []string{"skills", "unknown"}, Invalid, "", `unknown command "unknown"`},
 		{"flag before JSON", []string{"plan", "--out", "--json=true"}, Invalid, "json", "unknown flag: --out"},
 		{"fetch flag on generate", []string{"skills", "--refresh"}, Invalid, "", "unknown flag: --refresh"},

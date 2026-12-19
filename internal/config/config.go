@@ -83,37 +83,62 @@ func ConfigPath() (string, error) {
 	return filepath.Join(dir, "config.json"), nil
 }
 
+func SourcesPath() (string, error) {
+	dir, err := Dir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "sources.json"), nil
+}
+
+func LoadSources() ([]byte, error) {
+	path, err := SourcesPath()
+	if err != nil {
+		return nil, err
+	}
+	body, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return data.Catalog, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("read sources: %w", err)
+	}
+	return body, nil
+}
+
 func Load() (catalog, roles []byte, err error) {
+	body, err := LoadSources()
+	if err != nil {
+		return nil, nil, err
+	}
 	path, err := ConfigPath()
 	if err != nil {
 		return nil, nil, err
 	}
-	body, err := os.ReadFile(path)
+	configBody, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
-		return data.Catalog, data.Roles, nil
+		return body, data.Roles, nil
 	}
 	if err != nil {
 		return nil, nil, fmt.Errorf("read config: %w", err)
 	}
 	var root struct {
-		Sources json.RawMessage `json:"sources"`
-		Roles   json.RawMessage `json:"roles"`
+		Roles json.RawMessage `json:"roles"`
 	}
-	if err := json.Unmarshal(body, &root); err != nil {
+	if err := json.Unmarshal(configBody, &root); err != nil {
 		return nil, nil, fmt.Errorf("parse config: %w", err)
 	}
-	if len(root.Sources) == 0 || len(root.Roles) == 0 {
-		return nil, nil, fmt.Errorf("config must contain sources and roles")
+	if len(root.Roles) == 0 {
+		return nil, nil, fmt.Errorf("config must contain roles")
 	}
-	return root.Sources, root.Roles, nil
+	return body, root.Roles, nil
 }
 
 func Defaults() ([]byte, error) {
 	return json.MarshalIndent(struct {
-		Sources json.RawMessage `json:"sources"`
-		Roles   json.RawMessage `json:"roles"`
-		Pi      PiSettings      `json:"pi"`
-	}{Sources: data.Catalog, Roles: data.Roles, Pi: PiSettings{Extensions: []string{"npm:billion-context-pi"}}}, "", "  ")
+		Roles json.RawMessage `json:"roles"`
+		Pi    PiSettings      `json:"pi"`
+	}{Roles: data.Roles, Pi: PiSettings{Extensions: []string{"npm:billion-context-pi"}}}, "", "  ")
 }
 
 func Install(overwrite bool) ([]string, error) {

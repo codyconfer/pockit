@@ -31,7 +31,7 @@ func readOverride(path string, fallback []byte) ([]byte, error) {
 }
 func Load(in Inputs) (*Service, error) {
 	var configuredCatalog, configuredRoles []byte
-	if !in.Embedded && in.Catalog == "" && in.Inheritance == "" {
+	if !in.Embedded && (in.Catalog == "" || in.Inheritance == "") {
 		var err error
 		configuredCatalog, configuredRoles, err = config.Load()
 		if err != nil {

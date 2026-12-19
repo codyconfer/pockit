@@ -79,7 +79,8 @@ func TestInstallPiExtension(t *testing.T) {
 				}
 			}
 			if stable {
-				args = append(args[:4], args[6:]...)
+				// Omit the explicit output directory to exercise the platform default.
+				args = append(args[:3], args[5:]...)
 			}
 			if test.name != "manual-output" {
 				args = append(args, "--install")

@@ -26,6 +26,8 @@ produce a partial result when sources are missing or unsupported.
 pockit config [--clear]
 pockit config init [--overwrite] [--json]
 pockit config schema [--out FILE] [--overwrite]
+pockit sources
+pockit roles list|get NAME|add NAME|update NAME|delete NAME
 pockit pi plan [--out FILE] [--extension PACKAGE] [--skills BUNDLE]
 pockit pi apply --plan FILE
 pockit kinds [--json]
@@ -41,7 +43,12 @@ Omit `--role` to select all roles. Common options include `--cache DIR`,
 ```sh
 ./pockit config init
 ./pockit config schema --out sources.schema.json
+./pockit sources  # edit sources.json in $EDITOR
+./pockit roles list
 ```
+
+The source catalog is stored in `sources.json`; roles and Pi settings remain in
+`config.json`. Existing `sources` entries in `config.json` are not migrated.
 
 PocKit uses explicit input files first, then installed user config, then embedded
 defaults. On Linux, user config is in `$XDG_CONFIG_HOME/pockit` or

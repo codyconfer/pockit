@@ -14,7 +14,10 @@ func TestUserConfigPrecedence(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir, _ := config.Dir()
-	if err := os.WriteFile(filepath.Join(dir, "config.json"), []byte(`{"sources":{"custom":{"resources":[]}},"roles":{"custom":[]}}`), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "config.json"), []byte(`{"roles":{"custom":[]}}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "sources.json"), []byte(`{"custom":{"resources":[]}}`), 0600); err != nil {
 		t.Fatal(err)
 	}
 	s, err := Load(Inputs{})

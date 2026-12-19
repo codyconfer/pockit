@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 
 	"github.com/codyconfer/pockit/internal/skills"
@@ -29,7 +30,7 @@ func newGenerateCommand() *cobra.Command {
 	in.bindCobra(cmd)
 	bindOutputFlags(cmd, &machine, &plain)
 	flags := cmd.Flags()
-	flags.StringVar(&opts.Out, "out", "", "output directory (default: current directory; required for --check)")
+	flags.StringVar(&opts.Out, "out", "", "output directory (default: current directory, or user data directory with --pi-extension; required for --check)")
 	flags.BoolVar(&opts.PiExtension, "pi-extension", false, "include a Pi extension package and installation instructions")
 	flags.StringVar(&opts.PackageName, "package-name", "", "package name (default: "+skills.DefaultPackageName+"; requires --pi-extension)")
 	flags.StringVar(&opts.PackageVersion, "package-version", "", "package SemVer (default: "+skills.DefaultPackageVersion+"; requires --pi-extension)")
@@ -140,8 +141,19 @@ func runGenerate(ctx context.Context, in inputFlags, opts skills.Options, instal
 	return Success
 }
 
-func defaultBundleDir(_ *packageOutput) (string, error) {
-	return filepath.Abs(".")
+func defaultBundleDir(pkg *packageOutput) (string, error) {
+	if pkg == nil {
+		return filepath.Abs(".")
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	dataDir := os.Getenv("XDG_DATA_HOME")
+	if !filepath.IsAbs(dataDir) {
+		dataDir = filepath.Join(home, ".local", "share")
+	}
+	return filepath.Join(dataDir, "pockit", string(pkg.Type())), nil
 }
 
 func emitGeneration(o *commandOutput, report skills.Report, check bool) error {

@@ -46,7 +46,9 @@ Flags follow the command. Omit `--role` to select all roles.
 
 | Command | Action |
 | --- | --- |
-| `config init` | Install editable bundled sources and roles |
+| `sources` | Open `sources.json` in `$EDITOR`, creating it from the bundled catalog if missing |
+| `roles list|get NAME|add NAME|update NAME|delete NAME` | Manage role inheritance stored in `config.json`; `add` and `update` accept `--parents P1,P2` |
+| `config init` | Install bundled roles and Pi settings |
 | `config schema [--out FILE]` | Export source-catalog schema |
 | `kinds` | List supported catalog `kind` values (`--json` for JSON) |
 | `validate` | Validate the whole input, regardless of selected role |
@@ -77,14 +79,11 @@ test PocKit without fetching production sources.
 
 ### Configuration and validation
 
-For normal commands, PocKit reads catalog sources and role inheritance from one
-root config object. Explicit input flags override their corresponding section;
-missing config falls back to embedded defaults. The schema remains embedded unless
-provided explicitly.
+For normal commands, PocKit reads the catalog from sibling `sources.json` and roles/Pi settings from `config.json`. Explicit input flags override their corresponding file; each missing file falls back to its embedded default. Legacy `sources` in `config.json` is ignored. The schema remains embedded unless provided explicitly.
 
+`config.json` contains:
 ```json
 {
-  "sources": { "humanize": { "resources": [] } },
   "roles": { "humanize": [] },
   "pi": {
     "extensions": ["npm:example-extension"],
@@ -98,6 +97,7 @@ provided explicitly.
 | Installed config | OS user config directory under `pockit`; Linux: `$XDG_CONFIG_HOME/pockit` or `~/.config/pockit` |
 | Invalid/unreadable installed file | Error, never silent fallback |
 | `config` | Open private `config.json` in `$EDITOR`, creating it from bundled defaults if missing |
+| `sources` | Open private `sources.json` in `$EDITOR`, creating it from bundled sources if missing; no clear/reset option |
 | `config --clear` | Restore bundled defaults in `config.json` |
 | `config init` | Create private `config.json`; `--json` reports its path |
 | `config init --overwrite` | Reset `config.json` to bundled defaults |
