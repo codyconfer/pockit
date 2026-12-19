@@ -26,17 +26,18 @@ func newSkillsCommand() *cobra.Command {
 func newGenerateCommand() *cobra.Command {
 	var in inputFlags
 	var opts skills.Options
-	var install, machine, plain bool
+	var install, machine, plain, showInactive bool
 	cmd := &cobra.Command{
 		Use: "generate", Short: "Generate skill bundles", Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			o := commandOutput{in: cmd.InOrStdin(), out: cmd.OutOrStdout(), errOut: cmd.ErrOrStderr(), title: "skills", machine: machine, plain: plain}
+			o := commandOutput{in: cmd.InOrStdin(), out: cmd.OutOrStdout(), errOut: cmd.ErrOrStderr(), title: "skills", machine: machine, plain: plain, showInactive: showInactive}
 			return result(runGenerate(cmd.Context(), in, opts, install, cmd.Flags().Changed("package-name"), cmd.Flags().Changed("package-version"), &o))
 		},
 	}
 	in.bindCobra(cmd)
 	bindOutputFlags(cmd, &machine, &plain)
 	flags := cmd.Flags()
+	flags.BoolVar(&showInactive, "show-inactive-panels", false, "show compact previews of inactive report panels")
 	flags.StringVar(&opts.Out, "out", "", "output directory (default: ./skills, or user data directory with --pi-extension; required for --check)")
 	flags.BoolVar(&opts.PiExtension, "pi-extension", false, "include a Pi extension package and installation instructions")
 	flags.StringVar(&opts.PackageName, "package-name", "", "package name (default: "+skills.DefaultPackageName+"; requires --pi-extension)")

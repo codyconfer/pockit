@@ -11,12 +11,18 @@ import (
 	"github.com/codyconfer/viewkit/console"
 	"github.com/codyconfer/viewkit/keys"
 	"github.com/codyconfer/viewkit/layout"
-	viewui "github.com/codyconfer/viewkit/ui"
 )
 
 const (
 	reportMinWidth  = 28
-	reportMinHeight = 8
+	reportFooter    = 2
+	reportCompact   = 12
+	reportExpanded  = 21
+	reportChrome    = 4 // borders, title, and the space below the title
+	reportMinHeight = reportCompact + reportFooter
+
+	reportHome keys.Action = "report.home"
+	reportEnd  keys.Action = "report.end"
 )
 
 // ReportSection is a titled, scrollable panel of untrusted display text.
@@ -37,11 +43,11 @@ func ReportSize(in io.Reader, out io.Writer, plain bool) (width, height int, ok 
 
 // BrowseReport temporarily owns the terminal below the printed report summary.
 // Like a pager, dismissing the viewer does not change the command's result.
-func BrowseReport(ctx context.Context, in io.Reader, out io.Writer, sections []ReportSection, width, height int) error {
+func BrowseReport(ctx context.Context, in io.Reader, out io.Writer, sections []ReportSection, width, height int, showInactive bool) error {
 	if len(sections) == 0 || ctx.Err() != nil {
 		return nil
 	}
-	m := newReportViewer(sections, width, height, colorEnabled(out))
+	m := newReportViewer(sections, width, height, colorEnabled(out), showInactive)
 	_, err := tea.NewProgram(m, tea.WithInput(in), tea.WithOutput(out), tea.WithContext(ctx), tea.WithoutSignalHandler()).Run()
 	if ctx.Err() != nil {
 		return nil
@@ -49,25 +55,39 @@ func BrowseReport(ctx context.Context, in io.Reader, out io.Writer, sections []R
 	return err
 }
 
-type reportViewer struct {
-	sections      []ReportSection
-	scroll        []layout.ScrollState
-	focus         int
-	width, height int
-	lines         []string
-	ui            *viewui.Scope
-	bindings      *keys.Map
-	color, closed bool
+type reportPanel struct {
+	title  string
+	lines  []string
+	scroll layout.ScrollState
 }
 
-func newReportViewer(sections []ReportSection, width, height int, color bool) *reportViewer {
-	scope := viewui.Default()
-	scheme := scope.Keys.With(keys.Binding{Action: keys.Quit, Keys: []string{"q", "esc", "ctrl+c"}, Glyph: "q"})
-	var bindings []keys.Binding
+type reportViewer struct {
+	sections      []ReportSection
+	panels        []reportPanel
+	focus         int
+	width, height int
+	wrappedWidth  int
+	stackOffset   int
+	theme         terminalTheme
+	bindings      *keys.Map
+	showInactive  bool
+	closed        bool
+}
+
+func newReportViewer(sections []ReportSection, width, height int, color, showInactive bool) *reportViewer {
+	t := newTerminalTheme(color)
+	scheme := t.scope.Keys.With(keys.Binding{Action: keys.Quit, Keys: []string{"q", "esc", "ctrl+c"}, Glyph: "q"})
+	bindings := []keys.Binding{
+		{Action: reportHome, Keys: []string{"home"}},
+		{Action: reportEnd, Keys: []string{"end"}},
+	}
 	for _, action := range []keys.Action{keys.Quit, keys.FocusNext, keys.FocusPrev, keys.Up, keys.Down, keys.PageUp, keys.PageDown} {
 		bindings = append(bindings, scheme.Binding(action))
 	}
-	m := &reportViewer{sections: sections, scroll: make([]layout.ScrollState, len(sections)), ui: scope, bindings: keys.NewMap(bindings...), color: color}
+	m := &reportViewer{sections: sections, panels: make([]reportPanel, len(sections)), theme: t, bindings: keys.NewMap(bindings...), showInactive: showInactive}
+	for i, s := range sections {
+		m.panels[i].title = strings.Join(strings.Fields(safeText(s.Title)), " ")
+	}
 	m.resize(width, height)
 	return m
 }
@@ -76,39 +96,41 @@ func (m *reportViewer) Init() tea.Cmd { return nil }
 
 func (m *reportViewer) fits() bool { return m.width >= reportMinWidth && m.height >= reportMinHeight }
 
-// Reserve one row below the viewer so the renderer never needs to scroll
-// previously printed output to make its cursor movements fit.
-func (m *reportViewer) panelHeight() int { return min(m.height-3, 20) }
-
-func (m *reportViewer) pageRows() int {
-	rows := m.panelHeight() - 3 // title and borders
-	if len(m.lines) > rows {
-		rows-- // leave room for the scroll range inside the panel
-	}
-	return rows
-}
+func (m *reportViewer) panelBudget() int { return m.height - reportFooter }
+func (m *reportViewer) panelHeight() int { return min(m.panelBudget(), reportExpanded) }
+func (m *reportViewer) pageRows() int    { return m.panelHeight() - reportChrome }
 
 func (m *reportViewer) resize(width, height int) {
-	width = min(width, maxPanelWidth)
-	if width != m.width {
-		clear(m.scroll) // offsets are physical lines at the old width
-		m.lines = nil
-	}
 	m.width, m.height = width, height
-	m.reflow()
-}
-
-func (m *reportViewer) reflow() {
 	if !m.fits() {
 		return
 	}
-	if m.lines == nil {
-		m.lines = reportLines(m.sections[m.focus].Lines, m.width-4)
-		if len(m.lines) == 0 {
-			m.lines = []string{"No entries."}
+	if width != m.wrappedWidth {
+		for i, s := range m.sections {
+			lines := reportLines(s.Lines, width-4)
+			if len(lines) == 0 {
+				lines = []string{"No entries."}
+			}
+			m.panels[i].lines = lines
 		}
+		m.wrappedWidth = width
 	}
-	m.scroll[m.focus].Scroll(0, len(m.lines), m.pageRows())
+	for i := range m.panels {
+		p := &m.panels[i]
+		p.scroll.Scroll(0, len(p.lines), m.pageRows())
+	}
+	m.revealPanel()
+}
+
+func (m *reportViewer) revealPanel() {
+	if !m.showInactive || len(m.panels) == 0 {
+		return
+	}
+	start := m.focus * (reportCompact + 1) // one gap between cards
+	stackRows := (len(m.panels)-1)*(reportCompact+1) + m.panelHeight()
+	low := max(0, start+m.panelHeight()-m.panelBudget())
+	high := min(start, max(0, stackRows-m.panelBudget()))
+	m.stackOffset = min(max(m.stackOffset, low), high)
 }
 
 func (m *reportViewer) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -121,54 +143,129 @@ func (m *reportViewer) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.closed = true
 			return m, tea.Quit
 		}
-		if !m.fits() {
+		if !m.fits() || len(m.panels) == 0 {
 			return m, nil
 		}
-		page := m.pageRows()
+		p := &m.panels[m.focus]
+		page, total := m.pageRows(), len(p.lines)
 		switch action {
 		case keys.FocusNext, keys.FocusPrev:
 			step := 1
 			if action == keys.FocusPrev {
 				step = -1
 			}
-			m.focus = (m.focus + len(m.sections) + step) % len(m.sections)
-			m.lines = nil
-			m.reflow()
+			m.focus = (m.focus + len(m.panels) + step) % len(m.panels)
+			m.revealPanel()
 		case keys.Down:
-			m.scroll[m.focus].Scroll(1, len(m.lines), page)
+			p.scroll.Scroll(1, total, page)
 		case keys.Up:
-			m.scroll[m.focus].Scroll(-1, len(m.lines), page)
+			p.scroll.Scroll(-1, total, page)
 		case keys.PageDown:
-			m.scroll[m.focus].Scroll(page, len(m.lines), page)
+			p.scroll.Scroll(page, total, page)
 		case keys.PageUp:
-			m.scroll[m.focus].Scroll(-page, len(m.lines), page)
+			p.scroll.Scroll(-page, total, page)
+		case reportHome:
+			p.scroll.Offset = 0
+		case reportEnd:
+			p.scroll.Offset = max(0, total-page)
 		}
 	}
 	return m, nil
 }
 
 func (m *reportViewer) View() string {
-	if m.closed {
+	if m.closed || len(m.panels) == 0 {
 		return ""
 	}
 	quit := m.bindings.HintLabeled(keys.Quit, "close")
 	if !m.fits() {
 		return ansi.Truncate("Resize terminal · "+quit.Key+" "+quit.Label, max(0, m.width), "")
 	}
-	frame := layout.Frame{Width: m.width - 4, Focused: true, UI: m.ui}
-	title := strings.Join(strings.Fields(safeText(m.sections[m.focus].Title)), " ")
-	panel := frame.ScrollPanel(title, m.lines, m.pageRows(), m.scroll[m.focus].Offset)
-	panel = layout.FitBlock(panel, m.width, m.panelHeight())
-	position := fmt.Sprintf("Panel %d/%d", m.focus+1, len(m.sections))
-	hints := []string{quit.Key + " " + quit.Label}
-	if len(m.sections) > 1 {
-		hint := m.bindings.HintLabeled(keys.FocusNext, "panel")
-		hints = append(hints, hint.Key+" "+hint.Label)
+	p := m.panels[m.focus]
+	return m.panelView() + "\n" + m.position(p) + "\n" + m.hints(quit.Key, len(p.lines) > m.pageRows())
+}
+
+// An inactive preview always starts at its first row. Its saved offset only
+// applies when focused, so shrinking a panel never changes its scroll state.
+func (m *reportViewer) renderPanel(p reportPanel, height, offset int, focused bool) string {
+	frame := layout.Frame{Width: m.width, Focused: focused, UI: m.theme.scope}
+	body := make([]string, height-reportChrome+1) // first row is a gap below the title
+	copy(body[1:], p.lines[offset:])
+	return m.theme.shade(frame.CellBox(p.title, body...), neutral)
+}
+
+func (m *reportViewer) panelView() string {
+	if !m.showInactive {
+		p := m.panels[m.focus]
+		return m.renderPanel(p, m.panelHeight(), p.scroll.Offset, true)
 	}
-	if len(m.lines) > m.pageRows() {
-		hints = append(hints, "↑/↓ scroll")
+	var rows []string
+	first, last := m.stackOffset, m.stackOffset+m.panelBudget()
+	start := 0
+	for i, p := range m.panels {
+		if start >= last {
+			break
+		}
+		height, offset := reportCompact, 0
+		if i == m.focus {
+			height, offset = m.panelHeight(), p.scroll.Offset
+		}
+		end := start + height
+		if end > first {
+			card := strings.Split(m.renderPanel(p, height, offset, i == m.focus), "\n")
+			rows = append(rows, card[max(first-start, 0):min(last-start, height)]...)
+		}
+		if i+1 < len(m.panels) && end >= first && end < last {
+			rows = append(rows, "")
+		}
+		start = end + 1
 	}
-	return withColor(panel, m.color) + "\n" + position + "\n" + ansi.Truncate(strings.Join(hints, " · "), m.width, "")
+	return strings.Join(rows, "\n")
+}
+
+func (m *reportViewer) position(p reportPanel) string {
+	th := m.theme.scope.Theme
+	label := th.Accent.Render(fmt.Sprintf("Panel %d/%d", m.focus+1, len(m.panels)))
+	if total, page := len(p.lines), m.pageRows(); total > page {
+		start, end := p.scroll.Offset, p.scroll.Offset+page
+		directions := ""
+		if start > 0 {
+			directions += "↑"
+		}
+		if end < total {
+			directions += "↓"
+		}
+		label += th.Dim.Render(fmt.Sprintf(" · %d–%d/%d ", start+1, end, total)) + th.Accent.Render(directions)
+	}
+	return ansi.Truncate(label, m.width, "…")
+}
+
+func (m *reportViewer) hints(quit string, scroll bool) string {
+	key := m.theme.keyHint
+	for _, mode := range []struct {
+		tab, scrollLabel string
+		page             bool
+	}{
+		{"Tab/⇧Tab", "scroll", true},
+		{"Tab/⇧Tab", "scroll", false},
+		{"Tab", "scroll", false},
+		{"Tab", "", false},
+	} {
+		parts := []string{key(quit, "close")}
+		if len(m.panels) > 1 {
+			parts = append(parts, key(mode.tab, "panel"))
+		}
+		if scroll {
+			parts = append(parts, key("↑↓", mode.scrollLabel))
+			if mode.page {
+				parts = append(parts, key("PgUp/PgDn", "page"))
+			}
+		}
+		if line := strings.Join(parts, "  "); ansi.StringWidth(line) <= m.width {
+			return line
+		}
+	}
+	return key(quit, "close")
 }
 
 func reportLines(lines []string, width int) []string {

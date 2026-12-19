@@ -386,13 +386,25 @@ regenerate. PocKit does not edit installed bundles or remove obsolete files.
 | `--plain`, `TERM=dumb`, redirected stdout | Plain text without panels or cursor controls; progress appears only as a final bar |
 | Redirected stdin | No interactive report viewer or live redraw; terminal stdout still shows final progress and summary panels |
 | `NO_COLOR` | Terminal panels without color; interactive reports still work |
-| Small terminals | Panels are capped at 100 columns. The report viewer needs at least 28 columns and 8 rows; below 12 columns, use text output |
+| Small terminals | The interactive viewer uses the terminal width and needs at least 28 columns × 14 rows. Static panels are capped at 100 columns; below 12 columns, use text output |
 | Terminal safety | Strip control sequences from report data; use the normal screen and restore terminal input mode on close |
 
-In the report viewer, use **Tab** or **Shift+Tab** to switch panels and
-**↑/↓**, **j/k**, or **Page Up/Page Down** to scroll. Press **q**, **Esc**, or
-**Ctrl+C** to close the viewer without changing the report's exit status. The
-summary stays in the terminal's scrollback. Use `--plain` to skip the viewer.
+Reports and summaries use slate-blue cards with pale-blue headings. Progress
+uses teal while working, green when complete, and olive when incomplete. The
+status is always written out, even when colors are disabled.
+
+The focused panel uses 12–21 rows, depending on terminal height, plus a
+two-row footer. Only the focused panel is shown by default. Pass
+`--show-inactive-panels` to include 12-row previews of other panels when
+there's room. Resizing rewraps the text and keeps each panel's scroll offset
+where it still fits. If the terminal becomes too small, the viewer asks you
+to resize it.
+
+Use **Tab** or **Shift+Tab** to switch panels; **↑/↓**, **j/k**, or
+**Page Up/Page Down** to scroll; and **Home/End** to jump to the first or last
+page. Press **q**, **Esc**, or **Ctrl+C** to close the viewer without changing the
+report's exit status. The summary stays in the terminal's scrollback. Use
+`--plain` to skip the viewer.
 
 Progress panels redraw only their own lines. They stay in the terminal's normal
 scrollback when the command finishes. Progress panels distinguish complete and

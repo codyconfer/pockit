@@ -1,7 +1,6 @@
 package cmd
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -43,7 +42,12 @@ func openPTY(t *testing.T, width, height uint16) (*os.File, *os.File) {
 
 func terminalRun(t *testing.T, args []string, width uint16, terminalInput bool) (int, string) {
 	t.Helper()
-	master, slave := openPTY(t, width, 24)
+	return terminalRunSized(t, args, width, 24, terminalInput)
+}
+
+func terminalRunSized(t *testing.T, args []string, width, height uint16, terminalInput bool) (int, string) {
+	t.Helper()
+	master, slave := openPTY(t, width, height)
 	var output bytes.Buffer
 	done := make(chan struct{})
 	go func() {
@@ -67,11 +71,28 @@ func terminalRun(t *testing.T, args []string, width uint16, terminalInput bool) 
 	return code, output.String()
 }
 
+func TestTerminalPanelColors(t *testing.T) {
+	t.Setenv("TERM", "xterm-256color")
+	t.Setenv("NO_COLOR", "")
+	args := append([]string{"sources", "validate"}, fixtureArgs(t)...)
+	code, text := terminalRun(t, args, 60, false)
+	if code != Success || !strings.Contains(text, "48;5;22m") || !strings.Contains(text, "48;2;36;46;59m") {
+		t.Fatalf("missing complete and summary surfaces: exit %d %q", code, text)
+	}
+	if plain := ansi.Strip(text); !strings.Contains(plain, "Complete · 100%") || !strings.Contains(plain, "POCKIT · Results") {
+		t.Fatalf("color replaced status or title text: %q", plain)
+	}
+	code, text = terminalRun(t, []string{"not-a-command", "run"}, 60, false)
+	if code != Invalid || !strings.Contains(text, "48;5;58m") {
+		t.Fatalf("missing warning surface: exit %d %q", code, text)
+	}
+}
+
 func TestTerminalPanelOutputModes(t *testing.T) {
 	t.Setenv("TERM", "xterm-256color")
 	t.Setenv("NO_COLOR", "1")
 	inputs := fixtureArgs(t)
-	for _, mode := range []string{"panels", "small", "--plain", "--json", "dumb"} {
+	for _, mode := range []string{"panels", "small", "short", "--plain", "--json", "dumb"} {
 		t.Run(mode, func(t *testing.T) {
 			if mode == "dumb" {
 				t.Setenv("TERM", "dumb")
@@ -84,11 +105,15 @@ func TestTerminalPanelOutputModes(t *testing.T) {
 			if mode == "small" {
 				width = 26
 			}
-			code, text := terminalRun(t, args, width, mode != "panels")
+			height := uint16(24)
+			if mode == "short" {
+				height = 13
+			}
+			code, text := terminalRunSized(t, args, width, height, mode != "panels")
 			if code != Success || strings.Contains(text, "Panel 1/") {
 				t.Fatalf("exit %d: %s", code, text)
 			}
-			if mode == "panels" || mode == "small" {
+			if mode == "panels" || mode == "small" || mode == "short" {
 				if mode == "panels" && strings.ContainsAny(text, "\x1b") {
 					t.Fatalf("non-interactive progress redrew: %q", text)
 				}
@@ -123,32 +148,39 @@ func TestTerminalInteractiveReport(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	lines := make(chan string)
+	chunks := make(chan string)
 	go func() {
-		defer close(lines)
-		scanner := bufio.NewScanner(master)
-		for scanner.Scan() {
-			select {
-			case lines <- scanner.Text():
-			case <-ctx.Done():
+		defer close(chunks)
+		var buf [4096]byte
+		for {
+			n, err := master.Read(buf[:])
+			if n > 0 {
+				select {
+				case chunks <- string(buf[:n]):
+				case <-ctx.Done():
+					return
+				}
+			}
+			if err != nil {
 				return
 			}
 		}
 	}()
-	args := append([]string{"sources", "plan"}, fixtureArgs(t)...)
+	args := append([]string{"sources", "plan", "--show-inactive-panels"}, fixtureArgs(t)...)
 	done := make(chan int, 1)
 	go func() { done <- RunWithInput(ctx, args, slave, slave, slave) }()
 	var transcript strings.Builder
 	waitFor := func(marker string) {
 		t.Helper()
+		start := transcript.Len()
 		for {
 			select {
-			case line, ok := <-lines:
+			case chunk, ok := <-chunks:
 				if !ok {
 					t.Fatalf("PTY closed before %q: %q", marker, transcript.String())
 				}
-				transcript.WriteString(line)
-				if strings.Contains(line, marker) {
+				transcript.WriteString(chunk)
+				if strings.Contains(transcript.String()[start:], marker) {
 					return
 				}
 			case <-ctx.Done():
@@ -163,6 +195,21 @@ func TestTerminalInteractiveReport(t *testing.T) {
 	if _, err := master.WriteString("\t"); err != nil {
 		t.Fatal(err)
 	}
+	waitFor("Panel 2/2")
+	resize := func(width, height uint16) {
+		t.Helper()
+		if err := unix.IoctlSetWinsize(fd, unix.TIOCSWINSZ, &unix.Winsize{Col: width, Row: height}); err != nil {
+			t.Fatal(err)
+		}
+		// The test PTY is not the process's controlling terminal, so the
+		// kernel doesn't send SIGWINCH to this process for the ioctl above.
+		if err := unix.Kill(os.Getpid(), unix.SIGWINCH); err != nil {
+			t.Fatal(err)
+		}
+	}
+	resize(40, 13)
+	waitFor("Resize terminal")
+	resize(75, 14)
 	waitFor("Panel 2/2")
 	if _, err := master.WriteString("q"); err != nil {
 		t.Fatal(err)
@@ -182,8 +229,8 @@ func TestTerminalInteractiveReport(t *testing.T) {
 	if err := slave.Close(); err != nil {
 		t.Fatal(err)
 	}
-	for line := range lines {
-		transcript.WriteString(line)
+	for chunk := range chunks {
+		transcript.WriteString(chunk)
 	}
 	text := transcript.String()
 	if !strings.Contains(text, "POCKIT · Results") || !strings.Contains(text, "Unique sources") || !strings.Contains(text, "cache:") || strings.Contains(text, "\x1b[?1049") {
