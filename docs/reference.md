@@ -379,14 +379,20 @@ regenerate. PocKit does not edit installed bundles or remove obsolete files.
 
 | Mode | Output |
 | --- | --- |
-| Default terminal | Inline ViewKit panels for live progress, result counts, configuration paths, warnings, and Pi installation instructions; no successful-entry list |
+| Default terminal | Inline ViewKit progress and summaries; interactive report panels for `sources validate`, `sources plan`, `fetch`, and `skills generate` |
 | Fetch / generation | Progress by finished sources / written artifacts (preflight for dry runs), not byte counts |
 | 100% | Processing finished; individual sources may have failed, so inspect warnings and the exit code |
 | `--json` | Complete plans, outcomes, paths, counts; stdout free of progress and panels; diagnostics remain plain text on stderr |
-| `--plain`, `TERM=dumb`, redirection | Plain text without panels or cursor controls; progress appears only as a final bar |
-| `NO_COLOR` | Terminal panels without color; live progress still redraws in place |
-| Narrow terminals | Panels fit the terminal width, capped at 100 columns; below 12 columns, use text output |
-| Terminal safety | Strip source control sequences from warnings; no alternate screen, raw mode, or font probing |
+| `--plain`, `TERM=dumb`, redirected stdout | Plain text without panels or cursor controls; progress appears only as a final bar |
+| Redirected stdin | No interactive report viewer; terminal stdout can still show static panels |
+| `NO_COLOR` | Terminal panels without color; interactive reports still work |
+| Small terminals | Panels are capped at 100 columns. The report viewer needs at least 28 columns and 8 rows; below 12 columns, use text output |
+| Terminal safety | Strip control sequences from report data; use the normal screen and restore terminal input mode on close |
+
+In the report viewer, use **Tab** or **Shift+Tab** to switch panels and
+**↑/↓**, **j/k**, or **Page Up/Page Down** to scroll. Press **q**, **Esc**, or
+**Ctrl+C** to close the viewer without changing the report's exit status. The
+summary stays in the terminal's scrollback. Use `--plain` to skip the viewer.
 
 Progress panels redraw only their own lines. They stay in the terminal's normal
 scrollback when the command finishes. Progress panels distinguish complete and
@@ -399,7 +405,7 @@ to write a plan and `apply --plan` to read it.
 
 Fetch commands authorize collection; generation commands
 write offline output. Pass `--overwrite` to allow replacement or `--dry-run` to
-preview. Commands do not ask for interactive confirmation. You can cancel an
+preview. The report viewer does not ask for confirmation or change files. You can cancel an
 operation, but completed writes may remain under the partial-write rules.
 
 ## Architecture and verification

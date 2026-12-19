@@ -30,7 +30,7 @@ func newGenerateCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use: "generate", Short: "Generate skill bundles", Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			o := commandOutput{out: cmd.OutOrStdout(), errOut: cmd.ErrOrStderr(), title: "skills", machine: machine, plain: plain}
+			o := commandOutput{in: cmd.InOrStdin(), out: cmd.OutOrStdout(), errOut: cmd.ErrOrStderr(), title: "skills", machine: machine, plain: plain}
 			return result(runGenerate(cmd.Context(), in, opts, install, cmd.Flags().Changed("package-name"), cmd.Flags().Changed("package-version"), &o))
 		},
 	}
@@ -136,6 +136,7 @@ func runGenerate(ctx context.Context, in inputFlags, opts skills.Options, instal
 			return o.fail(err, Partial)
 		}
 	}
+	o.browse(ctx, r)
 	if r.NeedsRebuild {
 		return Partial
 	}

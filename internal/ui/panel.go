@@ -19,7 +19,7 @@ func PanelsEnabled(out io.Writer, plain bool) bool {
 
 func isTerminal(out io.Writer) bool {
 	file, ok := out.(*os.File)
-	return ok && term.IsTerminal(file.Fd()) && os.Getenv("TERM") != "dumb"
+	return ok && file != nil && term.IsTerminal(file.Fd()) && !strings.EqualFold(strings.TrimSpace(os.Getenv("TERM")), "dumb")
 }
 
 func terminalWidth(out io.Writer) int {
@@ -49,14 +49,18 @@ func WritePanel(out io.Writer, title string, lines []string, plain bool) error {
 func renderPanel(title string, lines []string, width int, color bool) string {
 	width = max(width, 12)
 	frame := layout.Frame{Width: width, UI: viewui.Default()}
-	body := make([]string, 0, len(lines))
-	for _, line := range lines {
-		line = strings.ReplaceAll(Safe(line), "\t", "    ")
-		body = append(body, ansi.Hardwrap(line, width-4, true))
-	}
-	panel := frame.CellBox(strings.Join(strings.Fields(Safe(title)), " "), body...)
+	panel := frame.CellBox(strings.Join(strings.Fields(Safe(title)), " "), wrapPanelLines(lines, width-4)...)
 	if !color {
 		panel = ansi.Strip(panel)
 	}
 	return panel
+}
+
+func wrapPanelLines(lines []string, width int) []string {
+	var body []string
+	for _, line := range lines {
+		line = strings.ReplaceAll(Safe(line), "\t", "    ")
+		body = append(body, strings.Split(ansi.Hardwrap(line, width, true), "\n")...)
+	}
+	return body
 }
