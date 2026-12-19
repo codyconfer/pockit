@@ -113,7 +113,7 @@ func Defaults() ([]byte, error) {
 		Sources json.RawMessage `json:"sources"`
 		Roles   json.RawMessage `json:"roles"`
 		Pi      PiSettings      `json:"pi"`
-	}{Sources: data.Catalog, Roles: data.Roles, Pi: PiSettings{Extensions: []string{}}}, "", "  ")
+	}{Sources: data.Catalog, Roles: data.Roles, Pi: PiSettings{Extensions: []string{"npm:billion-context-pi"}}}, "", "  ")
 }
 
 func Install(overwrite bool) ([]string, error) {

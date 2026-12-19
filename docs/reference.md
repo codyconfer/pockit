@@ -103,12 +103,12 @@ provided explicitly.
 | `config init --overwrite` | Reset `config.json` to bundled defaults |
 | `config schema` | Raw JSON stdout, or `--out FILE`; works even with invalid installed config |
 | Config file writes | Refuse existing files without `--overwrite`; refuse symlinks/nonregular destinations; atomic per file, not across both files |
-| `pi reset-plan` / `pi reset-apply --plan FILE` | Plan then perform a guarded full `~/.pi` removal, reinstall Pi, then configured packages |
+| `pi plan` / `pi apply --plan FILE` | Plan then perform a guarded full `~/.pi` removal, reinstall Pi, then configured packages |
 
 Custom roles normally need a matching graph; a role with no parents uses
 `{"my-role": []}`. The exported schema describes sources, not inheritance.
 
-The optional `pi` section configures extensions and an optional generated skills package for the destructive reset workflow. Repeated `--extension PACKAGE` flags on `pockit pi reset-plan` replace the configured extension list; `--skills PATH` overrides the configured skills path. The reset plan records a full `.pi` tree fingerprint, package selections, and a fixed Pi `@latest` npm package. Apply prompts for the literal `RESET` only if the tree differs from the plan, rechecks before deleting, then removes all of `.pi`, installs Pi with npm scripts disabled, and installs configured extensions and skills with `pi install`. Review the plan and make sure selected packages and the skill path are trusted; the reset is destructive, and a failure after removal can leave Pi partially reinstalled.
+The optional `pi` section configures extensions and an optional generated skills package for the destructive reset workflow. Repeated `--extension PACKAGE` flags on `pockit pi plan` replace the configured extension list; `--skills PATH` overrides the configured skills path. The reset plan records a full `.pi` tree fingerprint, package selections, and a fixed Pi `@latest` npm package. Apply prompts for the literal `RESET` only if the tree differs from the plan, rechecks before deleting, then removes all of `.pi`, installs Pi with npm scripts disabled, and installs configured extensions and skills with `pi install`. Review the plan and make sure selected packages and the skill path are trusted; the reset is destructive, and a failure after removal can leave Pi partially reinstalled.
 
 Validation rejects external schema references without making network requests.
 It also rejects unknown roles or parents, cycles, duplicate parents, malformed
@@ -388,8 +388,8 @@ incomplete runs; 100% measures processing, not source availability. Help and
 `config schema` output remain plain text and raw JSON, respectively.
 
 Run `pockit` for help, or append `--help` to a subcommand for its flags. Use
-`--` for long flags (for example, `--json`). For Pi reset, use `reset-plan --out`
-to write a plan and `reset-apply --plan` to read it.
+`--` for long flags (for example, `--json`). For Pi reset, use `plan --out`
+to write a plan and `apply --plan` to read it.
 
 Fetch commands authorize collection; generation commands
 write offline output. Pass `--overwrite` to allow replacement or `--dry-run` to

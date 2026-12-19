@@ -26,8 +26,8 @@ func TestDispatchErrorsAndHelp(t *testing.T) {
 		{"parsed JSON ignores flag-like role value", []string{"sources", "plan", "--json", "--role", "--json=false", "extra"}, Invalid, "json", `unknown command "extra" for "pockit sources plan"`},
 		{"early JSON ignores flag-like role value", []string{"sources", "plan", "--bogus", "--role", "--json"}, Invalid, "", "unknown flag: --bogus"},
 		{"bare Pi shows help", []string{"pi"}, Success, "Manage Pi setup", ""},
-		{"reset requires plan", []string{"pi", "reset-apply"}, Invalid, "", `required flag(s) "plan" not set`},
-		{"blank reset extension", []string{"pi", "reset-plan", "--extension", " "}, Invalid, "", "extension cannot be empty"},
+		{"reset requires plan", []string{"pi", "apply"}, Invalid, "", `required flag(s) "plan" not set`},
+		{"blank reset extension", []string{"pi", "plan", "--extension", " "}, Invalid, "", "extension cannot be empty"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			var out, diag bytes.Buffer

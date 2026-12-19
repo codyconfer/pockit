@@ -26,8 +26,8 @@ produce a partial result when sources are missing or unsupported.
 pockit config [--clear]
 pockit config init [--overwrite] [--json]
 pockit config schema [--out FILE] [--overwrite]
-pockit pi reset-plan [--out FILE] [--extension PACKAGE] [--skills BUNDLE]
-pockit pi reset-apply --plan FILE
+pockit pi plan [--out FILE] [--extension PACKAGE] [--skills BUNDLE]
+pockit pi apply --plan FILE
 pockit sources kinds [--json]
 pockit sources validate|plan|fetch [--role NAME] [--json]
 pockit skills [--role NAME] [--out DIR] [output options]

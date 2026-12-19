@@ -21,22 +21,22 @@ func newPiCommand() *cobra.Command {
 		Use: "pi", Short: "Manage Pi setup", Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error { return cmd.Help() },
 	}
-	cmd.AddCommand(newResetPlanCommand(), newResetApplyCommand())
+	cmd.AddCommand(newPlanCommand(), newApplyCommand())
 	return cmd
 }
 
-func newResetPlanCommand() *cobra.Command {
+func newPlanCommand() *cobra.Command {
 	var planPath, skillPath string
 	var extensions []string
 	cmd := &cobra.Command{
-		Use: "reset-plan", Short: "Create a guarded Pi reset plan", Args: cobra.NoArgs,
+		Use: "plan", Short: "Create a guarded Pi reset plan", Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			for _, extension := range extensions {
 				if strings.TrimSpace(extension) == "" {
 					return errors.New("extension cannot be empty")
 				}
 			}
-			return result(runPi(cmd.Context(), "reset-plan", planPath, skillPath, extensions, cmd.InOrStdin(), cmd.OutOrStdout(), cmd.ErrOrStderr()))
+			return result(runPi(cmd.Context(), "plan", planPath, skillPath, extensions, cmd.InOrStdin(), cmd.OutOrStdout(), cmd.ErrOrStderr()))
 		},
 	}
 	cmd.Flags().StringVar(&planPath, "out", "", "plan file output")
@@ -45,12 +45,12 @@ func newResetPlanCommand() *cobra.Command {
 	return cmd
 }
 
-func newResetApplyCommand() *cobra.Command {
+func newApplyCommand() *cobra.Command {
 	var planPath string
 	cmd := &cobra.Command{
-		Use: "reset-apply", Short: "Apply a guarded Pi reset", Args: cobra.NoArgs,
+		Use: "apply", Short: "Apply a guarded Pi reset", Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			return result(runPi(cmd.Context(), "reset-apply", planPath, "", nil, cmd.InOrStdin(), cmd.OutOrStdout(), cmd.ErrOrStderr()))
+			return result(runPi(cmd.Context(), "apply", planPath, "", nil, cmd.InOrStdin(), cmd.OutOrStdout(), cmd.ErrOrStderr()))
 		},
 	}
 	cmd.Flags().StringVar(&planPath, "plan", "", "plan file input")
@@ -61,7 +61,7 @@ func newResetApplyCommand() *cobra.Command {
 }
 
 func runPi(ctx context.Context, command, planPath, skillPath string, extensions []string, in io.Reader, out, errOut io.Writer) int {
-	if command == "reset-plan" {
+	if command == "plan" {
 		settings, err := config.LoadPi()
 		if err != nil {
 			uiadapter.Warning(errOut, err.Error(), true)
@@ -89,11 +89,11 @@ func runPi(ctx context.Context, command, planPath, skillPath string, extensions 
 			uiadapter.Warning(errOut, err.Error(), true)
 			return Partial
 		}
-		fmt.Fprintf(out, "Plan saved to %s\nPi home: %s\nSnapshot SHA-256: %s\nThis deletes all Pi settings, sessions, packages, and state. Apply with: pockit pi reset-apply --plan %s\n", planPath, plan.PiHome, plan.Snapshot, planPath)
+		fmt.Fprintf(out, "Plan saved to %s\nPi home: %s\nSnapshot SHA-256: %s\nThis deletes all Pi settings, sessions, packages, and state. Apply with: pockit pi apply --plan %s\n", planPath, plan.PiHome, plan.Snapshot, planPath)
 		return Success
 	}
 	if planPath == "" || skillPath != "" || extensions != nil {
-		uiadapter.Warning(errOut, "reset-apply requires --plan; package overrides belong on reset-plan", true)
+		uiadapter.Warning(errOut, "apply requires --plan; package overrides belong on plan", true)
 		return Invalid
 	}
 	plan, err := piSetup.Load(planPath)

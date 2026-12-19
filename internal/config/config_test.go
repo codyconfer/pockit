@@ -61,6 +61,17 @@ func TestInstallAndDiscovery(t *testing.T) {
 	}
 }
 
+func TestDefaultPiExtension(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	if _, err := Install(false); err != nil {
+		t.Fatal(err)
+	}
+	pi, err := LoadPi()
+	if err != nil || !reflect.DeepEqual(pi.Extensions, []string{"npm:billion-context-pi"}) {
+		t.Fatalf("default Pi extensions = %v, %v", pi.Extensions, err)
+	}
+}
+
 func TestInstallPreflight(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	dir, _ := Dir()
