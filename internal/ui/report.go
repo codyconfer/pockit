@@ -4,12 +4,11 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"os"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/charmbracelet/x/term"
+	"github.com/codyconfer/viewkit/console"
 	"github.com/codyconfer/viewkit/keys"
 	"github.com/codyconfer/viewkit/layout"
 	viewui "github.com/codyconfer/viewkit/ui"
@@ -29,13 +28,11 @@ type ReportSection struct {
 // ReportSize enables the viewer only for terminal pairs with room for the
 // panel and its controls. It never opens /dev/tty for redirected input.
 func ReportSize(in io.Reader, out io.Writer, plain bool) (width, height int, ok bool) {
-	input, inputOK := in.(*os.File)
-	output, outputOK := out.(*os.File)
-	if plain || !inputOK || input == nil || !outputOK || output == nil || !isTerminal(input) || !isTerminal(output) {
+	if plain || !terminalInput(in) || !console.Detect(out).ANSI {
 		return 0, 0, false
 	}
-	width, height, err := term.GetSize(output.Fd())
-	return min(width, 100), height, err == nil && width >= reportMinWidth && height >= reportMinHeight
+	width, height, ok = terminalSize(out)
+	return width, height, ok && width >= reportMinWidth && height >= reportMinHeight
 }
 
 // BrowseReport temporarily owns the terminal below the printed report summary.
@@ -44,7 +41,7 @@ func BrowseReport(ctx context.Context, in io.Reader, out io.Writer, sections []R
 	if len(sections) == 0 || ctx.Err() != nil {
 		return nil
 	}
-	m := newReportViewer(sections, width, height, ColorEnabled(out, false))
+	m := newReportViewer(sections, width, height, colorEnabled(out))
 	_, err := tea.NewProgram(m, tea.WithInput(in), tea.WithOutput(out), tea.WithContext(ctx), tea.WithoutSignalHandler()).Run()
 	if ctx.Err() != nil {
 		return nil
@@ -92,7 +89,7 @@ func (m *reportViewer) pageRows() int {
 }
 
 func (m *reportViewer) resize(width, height int) {
-	width = min(width, 100)
+	width = min(width, maxPanelWidth)
 	if width != m.width {
 		clear(m.scroll) // offsets are physical lines at the old width
 		m.lines = nil
@@ -106,7 +103,7 @@ func (m *reportViewer) reflow() {
 		return
 	}
 	if m.lines == nil {
-		m.lines = wrapPanelLines(m.sections[m.focus].Lines, m.width-4)
+		m.lines = reportLines(m.sections[m.focus].Lines, m.width-4)
 		if len(m.lines) == 0 {
 			m.lines = []string{"No entries."}
 		}
@@ -158,28 +155,27 @@ func (m *reportViewer) View() string {
 	if !m.fits() {
 		return ansi.Truncate("Resize terminal · "+quit.Key+" "+quit.Label, max(0, m.width), "")
 	}
-	frame := layout.Frame{Width: m.width, Height: m.panelHeight(), Focused: true, UI: m.ui}
-	title := strings.Join(strings.Fields(Safe(m.sections[m.focus].Title)), " ")
-	body := m.lines
-	scrollable := len(body) > m.pageRows()
-	if scrollable {
-		start := m.scroll[m.focus].Offset
-		end := start + m.pageRows()
-		body = append([]string{}, body[start:end]...)
-		body = append(body, fmt.Sprintf("↕ %d–%d of %d", start+1, end, len(m.lines)))
-	}
-	panel := frame.CellBox(title, body...)
+	frame := layout.Frame{Width: m.width - 4, Focused: true, UI: m.ui}
+	title := strings.Join(strings.Fields(safeText(m.sections[m.focus].Title)), " ")
+	panel := frame.ScrollPanel(title, m.lines, m.pageRows(), m.scroll[m.focus].Offset)
+	panel = layout.FitBlock(panel, m.width, m.panelHeight())
 	position := fmt.Sprintf("Panel %d/%d", m.focus+1, len(m.sections))
 	hints := []string{quit.Key + " " + quit.Label}
 	if len(m.sections) > 1 {
 		hint := m.bindings.HintLabeled(keys.FocusNext, "panel")
 		hints = append(hints, hint.Key+" "+hint.Label)
 	}
-	if scrollable {
+	if len(m.lines) > m.pageRows() {
 		hints = append(hints, "↑/↓ scroll")
 	}
-	if !m.color {
-		panel = ansi.Strip(panel)
+	return withColor(panel, m.color) + "\n" + position + "\n" + ansi.Truncate(strings.Join(hints, " · "), m.width, "")
+}
+
+func reportLines(lines []string, width int) []string {
+	var body []string
+	for _, line := range lines {
+		line = strings.ReplaceAll(safeText(line), "\t", "    ")
+		body = append(body, strings.Split(ansi.Hardwrap(line, width, true), "\n")...)
 	}
-	return panel + "\n" + position + "\n" + ansi.Truncate(strings.Join(hints, " · "), m.width, "")
+	return body
 }

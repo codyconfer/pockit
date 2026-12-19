@@ -10,7 +10,7 @@ import (
 
 func TestProgressRedirected(t *testing.T) {
 	var out bytes.Buffer
-	p := NewProgress(&out, "fetch")
+	p := NewProgress(nil, &out, "fetch", false)
 	p.Update(1, 2)
 	if out.Len() != 0 {
 		t.Fatal("redirected intermediate output")
@@ -25,7 +25,7 @@ func TestProgressRedirected(t *testing.T) {
 
 func TestProgressInterrupted(t *testing.T) {
 	var out bytes.Buffer
-	p := NewProgress(&out, "fetch")
+	p := NewProgress(nil, &out, "fetch", false)
 	p.Update(1, 2)
 	if err := p.Finish(false); err != nil {
 		t.Fatal(err)
@@ -36,7 +36,7 @@ func TestProgressInterrupted(t *testing.T) {
 }
 
 func TestProgressWriteError(t *testing.T) {
-	p := NewProgress(progressFailWriter{}, "fetch")
+	p := NewProgress(nil, progressFailWriter{}, "fetch", false)
 	if !errors.Is(p.Finish(true), io.ErrClosedPipe) {
 		t.Fatal("lost write failure")
 	}
@@ -44,19 +44,19 @@ func TestProgressWriteError(t *testing.T) {
 
 func TestStyledProgress(t *testing.T) {
 	var out bytes.Buffer
-	p := &Progress{out: &out, title: "sources / fetch", total: 2, done: 1, color: true, panels: true}
-	p.draw(true)
-	if !strings.Contains(out.String(), "POCKIT") || !strings.Contains(out.String(), "50%") || !strings.Contains(out.String(), "█") {
+	p := &Progress{out: &out, title: "sources / fetch", total: 2, done: 1}
+	p.inline = newInline(nil, &out, true, p.meter)
+	if err := p.Finish(false); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "POCKIT") || !strings.Contains(out.String(), "Incomplete · 50%") || !strings.Contains(out.String(), "█") {
 		t.Fatalf("missing style: %q", out.String())
 	}
 }
 
 func TestPlainProgress(t *testing.T) {
 	var out bytes.Buffer
-	p := NewProgress(&out, "fetch\x1b[2J\x07", true)
-	if p.color {
-		t.Fatal("plain or redirected styling enabled")
-	}
+	p := NewProgress(nil, &out, "fetch\x1b[2J\x07", true)
 	if err := p.Finish(true); err != nil {
 		t.Fatal(err)
 	}

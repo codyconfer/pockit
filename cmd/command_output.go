@@ -26,7 +26,7 @@ func (o *commandOutput) diagnosticPanel(title string, lines []string) error {
 
 func (o *commandOutput) start() {
 	if !o.machine {
-		o.progress = uiadapter.NewProgress(o.out, o.title, o.plain)
+		o.progress = uiadapter.NewProgress(o.in, o.out, o.title, o.plain)
 	}
 }
 

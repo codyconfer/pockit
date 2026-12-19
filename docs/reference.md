@@ -384,7 +384,7 @@ regenerate. PocKit does not edit installed bundles or remove obsolete files.
 | 100% | Processing finished; individual sources may have failed, so inspect warnings and the exit code |
 | `--json` | Complete plans, outcomes, paths, counts; stdout free of progress and panels; diagnostics remain plain text on stderr |
 | `--plain`, `TERM=dumb`, redirected stdout | Plain text without panels or cursor controls; progress appears only as a final bar |
-| Redirected stdin | No interactive report viewer; terminal stdout can still show static panels |
+| Redirected stdin | No interactive report viewer or live redraw; terminal stdout still shows final progress and summary panels |
 | `NO_COLOR` | Terminal panels without color; interactive reports still work |
 | Small terminals | Panels are capped at 100 columns. The report viewer needs at least 28 columns and 8 rows; below 12 columns, use text output |
 | Terminal safety | Strip control sequences from report data; use the normal screen and restore terminal input mode on close |
@@ -418,7 +418,11 @@ main.go → cmd → internal/app session → catalog / inheritance / planning
 
 The module root is the only executable package, so `go install` names the binary
 `pockit`. The Cobra commands, flags, CLI handlers, and tests live in `cmd/`;
-domain logic stays under `internal/`.
+domain logic stays under `internal/`. ViewKit detects terminal capabilities,
+prints static panels, redraws progress, and renders report scroll windows.
+PocKit supplies report content, progress counts, and output policy. Its small
+Bubble Tea adapter only hosts report navigation inline; ViewKit's inline host
+supports text prompts, not a multi-panel report pager.
 Catalog workflows pass their resolved plans directly to fetching or generation.
 Tests use temporary directories, fixture catalogs, and local HTTP servers through
 a test-only transport. There is no production flag to disable network policy.

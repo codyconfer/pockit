@@ -89,6 +89,9 @@ func TestTerminalPanelOutputModes(t *testing.T) {
 				t.Fatalf("exit %d: %s", code, text)
 			}
 			if mode == "panels" || mode == "small" {
+				if mode == "panels" && strings.ContainsAny(text, "\x1b") {
+					t.Fatalf("non-interactive progress redrew: %q", text)
+				}
 				if !strings.Contains(text, "POCKIT · Results") || !strings.Contains(text, "Complete · 100%") || !strings.Contains(text, "Catalog valid") {
 					t.Fatalf("missing terminal panels: %q", text)
 				}
@@ -154,6 +157,9 @@ func TestTerminalInteractiveReport(t *testing.T) {
 		}
 	}
 	waitFor("Panel 1/2")
+	if text := transcript.String(); !strings.Contains(text, "Working · 0%") || !strings.Contains(text, "\x1b[5A\x1b[J") || !strings.Contains(text, "Complete · 100%") {
+		t.Fatalf("ViewKit progress did not redraw in place: %q", text)
+	}
 	if _, err := master.WriteString("\t"); err != nil {
 		t.Fatal(err)
 	}
