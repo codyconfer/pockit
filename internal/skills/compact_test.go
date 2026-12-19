@@ -95,7 +95,7 @@ func TestCompactEntrypoints(t *testing.T) {
 					}
 				}
 				for i := range 4 {
-					if !bytes.Contains(skill, []byte(fmt.Sprintf("[Topic %d standards]", i))) {
+					if !bytes.Contains(skill, fmt.Appendf(nil, "[Topic %d standards]", i)) {
 						t.Fatal("missing readable topic label")
 					}
 				}

@@ -21,8 +21,8 @@ It needs no Node.js, Python, agent installation, or external service.
 go mod download
 go build -trimpath -buildvcs=false -ldflags=-buildid= -o /tmp/pockit .
 cd /tmp
-./pockit sources validate --json
-./pockit sources plan --role as-reviewer --json
+./pockit validate --json
+./pockit plan --role as-reviewer --json
 ```
 
 | Make target | Action |
@@ -48,12 +48,11 @@ Flags follow the command. Omit `--role` to select all roles.
 | --- | --- |
 | `config init` | Install editable bundled sources and roles |
 | `config schema [--out FILE]` | Export source-catalog schema |
-| `input --sources FILE --roles FILE` | Generate an ad-hoc offline bundle |
-| `sources kinds` | List supported catalog `kind` values (`--json` for JSON) |
-| `sources validate` | Validate the whole input, regardless of selected role |
-| `sources plan --json` | Inspect resolved mappings and cache state |
-| `sources fetch` | Explicitly authorize supported remote collection |
-| `skills generate` | Generate from cached content only |
+| `kinds` | List supported catalog `kind` values (`--json` for JSON) |
+| `validate` | Validate the whole input, regardless of selected role |
+| `plan --json` | Inspect resolved mappings and cache state |
+| `fetch` | Explicitly authorize supported remote collection |
+| `skills` | Generate from cached content only |
 
 | Flags | Scope and behavior |
 | --- | --- |
@@ -104,20 +103,12 @@ provided explicitly.
 | `config init --overwrite` | Reset `config.json` to bundled defaults |
 | `config schema` | Raw JSON stdout, or `--out FILE`; works even with invalid installed config |
 | Config file writes | Refuse existing files without `--overwrite`; refuse symlinks/nonregular destinations; atomic per file, not across both files |
-| `input --sources FILE --roles FILE` | Require both files, ignore installed config, accept all generation flags plus optional schema; no config edits or fetches |
-| `pi reset-plan` / `pi reset-apply --plan FILE` | Plan then perform a guarded full `~/.pi` removal, reinstall Pi, then configured packages |
-
-Before ad-hoc generation, fetch the sources into the cache you plan to use:
-
-```sh
-pockit sources fetch --sources ./sources.json --roles ./roles.json --cache /private/cache
-pockit input --sources ./sources.json --roles ./roles.json --cache /private/cache --out /private/adhoc
-```
+| `pi plan` / `pi apply --plan FILE` | Plan then perform a guarded full `~/.pi` removal, reinstall Pi, then configured packages |
 
 Custom roles normally need a matching graph; a role with no parents uses
 `{"my-role": []}`. The exported schema describes sources, not inheritance.
 
-The optional `pi` section configures extensions and an optional generated skills package for the destructive reset workflow. Repeated `--extension PACKAGE` flags on `pockit pi reset-plan` replace the configured extension list; `--skills PATH` overrides the configured skills path. The reset plan records a full `.pi` tree fingerprint, package selections, and a fixed Pi `@latest` npm package. Apply prompts for the literal `RESET` only if the tree differs from the plan, rechecks before deleting, then removes all of `.pi`, installs Pi with npm scripts disabled, and installs configured extensions and skills with `pi install`. Review the plan and make sure selected packages and the skill path are trusted; the reset is destructive, and a failure after removal can leave Pi partially reinstalled.
+The optional `pi` section configures extensions and an optional generated skills package for the destructive reset workflow. Repeated `--extension PACKAGE` flags on `pockit pi plan` replace the configured extension list; `--skills PATH` overrides the configured skills path. The reset plan records a full `.pi` tree fingerprint, package selections, and a fixed Pi `@latest` npm package. Apply prompts for the literal `RESET` only if the tree differs from the plan, rechecks before deleting, then removes all of `.pi`, installs Pi with npm scripts disabled, and installs configured extensions and skills with `pi install`. Review the plan and make sure selected packages and the skill path are trusted; the reset is destructive, and a failure after removal can leave Pi partially reinstalled.
 
 Validation rejects external schema references without making network requests.
 It also rejects unknown roles or parents, cycles, duplicate parents, malformed
@@ -222,7 +213,7 @@ discovery without activating endpoints or executing downloaded code. You need
 Pi to use the package, but PocKit itself does not need Node.js.
 
 ```sh
-pockit skills generate --role as-reviewer --out /private/pockit-pi --pi-extension
+pockit skills --role as-reviewer --out /private/pockit-pi --pi-extension
 # Review extension and private reference data before installation.
 pi install /private/pockit-pi
 ```
@@ -243,9 +234,9 @@ in place. For a project-only installation, run
 
 ```sh
 # Generate and install at the stable path.
-pockit skills generate --role as-reviewer --pi-extension --install
+pockit skills --role as-reviewer --pi-extension --install
 # Update the same package.
-pockit skills generate --role as-reviewer --pi-extension --install --overwrite --package-version 1.1.0
+pockit skills --role as-reviewer --pi-extension --install --overwrite --package-version 1.1.0
 ```
 
 PocKit runs installation only when you pass `--install`. If all package files
@@ -326,9 +317,9 @@ dependencies, authenticate, or retrieve secrets.
 ### Offline update checks
 
 ```sh
-pockit skills generate --out /private/skills --check --json
+pockit skills --out /private/skills --check --json
 # Review changes, then explicitly rebuild.
-pockit skills generate --out /private/skills --overwrite --json
+pockit skills --out /private/skills --overwrite --json
 ```
 
 `bundle-state.json` records SHA-256 digests of expected artifacts and an aggregate
@@ -344,7 +335,7 @@ with files on disk, rather than relying on saved state alone.
 | Exit 4 | Stale output or unavailable mappings; distinguish via `needs_rebuild` and `results` |
 | Excluded | Unknown/obsolete files, irrelevant raw-input formatting, unused cache entries, unseen upstream edits |
 
-For remote freshness, explicitly run `sources fetch --refresh` first. Checks
+For remote freshness, explicitly run `fetch --refresh` first. Checks
 never fetch or delete obsolete files.
 
 ### MCP fragments
@@ -397,8 +388,8 @@ incomplete runs; 100% measures processing, not source availability. Help and
 `config schema` output remain plain text and raw JSON, respectively.
 
 Run `pockit` for help, or append `--help` to a subcommand for its flags. Use
-`--` for long flags (for example, `--json`). For Pi reset, use `reset-plan --out`
-to write a plan and `reset-apply --plan` to read it.
+`--` for long flags (for example, `--json`). For Pi reset, use `plan --out`
+to write a plan and `apply --plan` to read it.
 
 Fetch commands authorize collection; generation commands
 write offline output. Pass `--overwrite` to allow replacement or `--dry-run` to

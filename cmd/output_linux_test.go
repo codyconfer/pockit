@@ -43,7 +43,7 @@ func TestGenerateDirectoryNoticeBeforeTerminalProgress(t *testing.T) {
 				_, _ = io.Copy(&output, master)
 				close(done)
 			}()
-			args := []string{"skills", "generate", "--dry-run"}
+			args := []string{"skills", "--dry-run"}
 			if mode != "skills" {
 				args = append(args, mode)
 			}
@@ -56,7 +56,7 @@ func TestGenerateDirectoryNoticeBeforeTerminalProgress(t *testing.T) {
 			}
 			text := output.String()
 			notice := strings.Index(text, "Output directory: ")
-			progress := strings.Index(text, "POCKIT · skills / generate")
+			progress := strings.Index(text, "POCKIT · skills")
 			if notice < 0 || progress < notice {
 				t.Fatalf("directory notice interrupts progress: %q", text)
 			}

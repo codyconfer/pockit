@@ -13,8 +13,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-func newSourcesCommand() *cobra.Command {
-	cmd := commandGroup("sources", "Validate, plan, and fetch sources")
+func newKindsCommand() *cobra.Command {
 	var machine bool
 	kinds := &cobra.Command{
 		Use: "kinds", Short: "List supported source kinds", Args: cobra.NoArgs,
@@ -23,12 +22,7 @@ func newSourcesCommand() *cobra.Command {
 		},
 	}
 	kinds.Flags().BoolVar(&machine, "json", false, "output JSON")
-	cmd.AddCommand(kinds,
-		newSourceAction("validate", "Validate sources"),
-		newSourceAction("plan", "Plan source collection"),
-		newSourceAction("fetch", "Fetch sources"),
-	)
-	return cmd
+	return kinds
 }
 
 func newSourceAction(name, short string) *cobra.Command {
@@ -38,7 +32,7 @@ func newSourceAction(name, short string) *cobra.Command {
 	cmd := &cobra.Command{
 		Use: name, Short: short, Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			o := commandOutput{out: cmd.OutOrStdout(), errOut: cmd.ErrOrStderr(), title: "sources / " + name, machine: machine, plain: plain}
+			o := commandOutput{out: cmd.OutOrStdout(), errOut: cmd.ErrOrStderr(), title: name, machine: machine, plain: plain}
 			return result(runSources(cmd.Context(), name, in, opts, &o))
 		},
 	}

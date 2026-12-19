@@ -17,20 +17,17 @@ func TestDispatchErrorsAndHelp(t *testing.T) {
 		out  string
 		diag string
 	}{
-		{"missing subcommand", []string{"sources"}, Invalid, "", "sources requires a subcommand"},
+		{"old sources group removed", []string{"sources"}, Invalid, "", `unknown command "sources" for "pockit"`},
 		{"unknown subcommand", []string{"skills", "unknown"}, Invalid, "", `unknown command "unknown"`},
-		{"unknown subcommand with JSON", []string{"skills", "unknown", "--json"}, Invalid, "json", "unknown flag: --json"},
-		{"flag before JSON", []string{"sources", "plan", "--out", "--json=true"}, Invalid, "json", "unknown flag: --out"},
-		{"fetch flag on generate", []string{"skills", "generate", "--refresh"}, Invalid, "", "unknown flag: --refresh"},
-		{"JSON reset to false", []string{"sources", "plan", "--bogus", "--json", "--json=false"}, Invalid, "", "unknown flag: --bogus"},
-		{"JSON after terminator is positional", []string{"sources", "plan", "--", "--json"}, Invalid, "", `unknown command "--json"`},
-		{"parsed JSON ignores flag-like role value", []string{"sources", "plan", "--json", "--role", "--json=false", "extra"}, Invalid, "json", `unknown command "extra" for "pockit sources plan"`},
-		{"early JSON ignores flag-like role value", []string{"sources", "plan", "--bogus", "--role", "--json"}, Invalid, "", "unknown flag: --bogus"},
+		{"flag before JSON", []string{"plan", "--out", "--json=true"}, Invalid, "json", "unknown flag: --out"},
+		{"fetch flag on generate", []string{"skills", "--refresh"}, Invalid, "", "unknown flag: --refresh"},
+		{"JSON reset to false", []string{"plan", "--bogus", "--json", "--json=false"}, Invalid, "", "unknown flag: --bogus"},
+		{"JSON after terminator is positional", []string{"plan", "--", "--json"}, Invalid, "", `unknown command "--json"`},
+		{"parsed JSON ignores flag-like role value", []string{"plan", "--json", "--role", "--json=false", "extra"}, Invalid, "json", `unknown command "extra" for "pockit plan"`},
+		{"early JSON ignores flag-like role value", []string{"plan", "--bogus", "--role", "--json"}, Invalid, "", "unknown flag: --bogus"},
 		{"bare Pi shows help", []string{"pi"}, Success, "Manage Pi setup", ""},
-		{"reset requires plan", []string{"pi", "reset-apply"}, Invalid, "", `required flag(s) "plan" not set`},
-		{"blank reset extension", []string{"pi", "reset-plan", "--extension", " "}, Invalid, "", "extension cannot be empty"},
-		{"input requires explicit files", []string{"input", "--json"}, Invalid, "json", "input requires --sources FILE and --roles FILE"},
-		{"input uses Cobra help", []string{"input", "--json", "--help"}, Success, "Generate from explicit input files", ""},
+		{"reset requires plan", []string{"pi", "apply"}, Invalid, "", `required flag(s) "plan" not set`},
+		{"blank reset extension", []string{"pi", "plan", "--extension", " "}, Invalid, "", "extension cannot be empty"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			var out, diag bytes.Buffer
@@ -68,8 +65,8 @@ func TestCobraHelpAndFreshCommandTree(t *testing.T) {
 		args    []string
 		machine bool
 	}{
-		{[]string{"sources", "kinds", "--json=true"}, true},
-		{[]string{"sources", "kinds"}, false},
+		{[]string{"kinds", "--json=true"}, true},
+		{[]string{"kinds"}, false},
 	} {
 		var out, diag bytes.Buffer
 		if code := Run(context.Background(), test.args, &out, &diag); code != Success || json.Valid(out.Bytes()) != test.machine {
@@ -80,7 +77,7 @@ func TestCobraHelpAndFreshCommandTree(t *testing.T) {
 
 func TestOfflineCLI(t *testing.T) {
 	var kindsOut, kindsDiag bytes.Buffer
-	if code := Run(context.Background(), []string{"sources", "kinds", "--json"}, &kindsOut, &kindsDiag); code != Success {
+	if code := Run(context.Background(), []string{"kinds", "--json"}, &kindsOut, &kindsDiag); code != Success {
 		t.Fatalf("list kinds code=%d: %s", code, kindsDiag.String())
 	}
 	var kinds []string
@@ -92,7 +89,7 @@ func TestOfflineCLI(t *testing.T) {
 			t.Fatalf("kind list not sorted: %v", kinds)
 		}
 	}
-	for _, args := range [][]string{{"sources", "validate", "--json"}, {"sources", "plan", "--role", "as-reviewer", "--json"}} {
+	for _, args := range [][]string{{"validate", "--json"}, {"plan", "--role", "as-reviewer", "--json"}} {
 		var out, diag bytes.Buffer
 		if code := Run(context.Background(), args, &out, &diag); code != Success {
 			t.Fatalf("code=%d: %s", code, diag.String())
@@ -102,7 +99,7 @@ func TestOfflineCLI(t *testing.T) {
 		}
 	}
 	var out, diag bytes.Buffer
-	if Run(context.Background(), []string{"sources", "plan", "--role", "absent"}, &out, &diag) != Invalid {
+	if Run(context.Background(), []string{"plan", "--role", "absent"}, &out, &diag) != Invalid {
 		t.Fatal("unknown role exit")
 	}
 	dir := t.TempDir()
@@ -116,7 +113,7 @@ func TestOfflineCLI(t *testing.T) {
 	}
 	out.Reset()
 	diag.Reset()
-	if Run(context.Background(), []string{"sources", "validate", "--json", "--catalog", catalog, "--schema", schema, "--inheritance", roles}, &out, &diag) != Success {
+	if Run(context.Background(), []string{"validate", "--json", "--catalog", catalog, "--schema", schema, "--inheritance", roles}, &out, &diag) != Success {
 		t.Fatal(diag.String())
 	}
 	if !bytes.Contains(out.Bytes(), []byte("custom")) {
@@ -142,7 +139,7 @@ func TestPiExtensionCLI(t *testing.T) {
 		{"dry", true, Success}, {"write", false, Success}, {"refused", false, Refused},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			args := append([]string{"skills", "generate", "--json", "--pi-extension", "--out", filepath.Join(dir, "bundle"), "--cache", filepath.Join(dir, "cache")}, inputs...)
+			args := append([]string{"skills", "--json", "--pi-extension", "--out", filepath.Join(dir, "bundle"), "--cache", filepath.Join(dir, "cache")}, inputs...)
 			if test.dry {
 				args = append(args, "--dry-run")
 			}
@@ -168,7 +165,7 @@ func TestHumanPiPackagePrintsInstall(t *testing.T) {
 	for _, mode := range []string{"default", "plain"} {
 		t.Run(mode, func(t *testing.T) {
 			bundle := filepath.Join(t.TempDir(), "bundle with spaces")
-			args := []string{"skills", "generate", "--pi-extension", "--out", bundle, "--cache", filepath.Join(t.TempDir(), "cache")}
+			args := []string{"skills", "--pi-extension", "--out", bundle, "--cache", filepath.Join(t.TempDir(), "cache")}
 			if mode == "plain" {
 				args = append(args, "--plain")
 			}
@@ -201,7 +198,7 @@ func TestHumanPiPackagePrintsInstall(t *testing.T) {
 
 func TestPartialPiPackagePrintsInstall(t *testing.T) {
 	var out, diag bytes.Buffer
-	code := Run(context.Background(), []string{"skills", "generate", "--json", "--pi-extension", "--out", filepath.Join(t.TempDir(), "bundle"), "--cache", filepath.Join(t.TempDir(), "cache")}, &out, &diag)
+	code := Run(context.Background(), []string{"skills", "--json", "--pi-extension", "--out", filepath.Join(t.TempDir(), "bundle"), "--cache", filepath.Join(t.TempDir(), "cache")}, &out, &diag)
 	if code != Partial || !json.Valid(out.Bytes()) || !bytes.Contains(out.Bytes(), []byte(`"installation"`)) || !bytes.Contains(diag.Bytes(), []byte("pi install ")) {
 		t.Fatalf("code=%d stdout=%s stderr=%s", code, out.String(), diag.String())
 	}

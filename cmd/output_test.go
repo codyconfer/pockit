@@ -15,14 +15,14 @@ func TestDefaultProgressCommands(t *testing.T) {
 		code int
 		want string
 	}{
-		{[]string{"sources", "validate"}, Success, "100%"},
-		{[]string{"sources", "plan"}, Success, "100%"},
-		{[]string{"sources", "fetch"}, Partial, "100%"},
-		{[]string{"skills", "generate", "--out", filepath.Join(t.TempDir(), "skills"), "--dry-run"}, Partial, "100%"},
-		{[]string{"skills", "generate", "--out", filepath.Join(t.TempDir(), "pi"), "--pi-extension"}, Partial, "100%"},
-		{[]string{"sources", "plan", "--role", "absent"}, Invalid, "0%"},
+		{[]string{"validate"}, Success, "100%"},
+		{[]string{"plan"}, Success, "100%"},
+		{[]string{"fetch"}, Partial, "100%"},
+		{[]string{"skills", "--out", filepath.Join(t.TempDir(), "skills"), "--dry-run"}, Partial, "100%"},
+		{[]string{"skills", "--out", filepath.Join(t.TempDir(), "pi"), "--pi-extension"}, Partial, "100%"},
+		{[]string{"plan", "--role", "absent"}, Invalid, "0%"},
 	} {
-		t.Run(test.args[0]+"/"+test.args[1]+"/"+test.want, func(t *testing.T) {
+		t.Run(test.args[0]+"/"+test.want, func(t *testing.T) {
 			var out, diag bytes.Buffer
 			args := append(append([]string{}, test.args...), fixtureArgs(t)...)
 			code := Run(context.Background(), args, &out, &diag)
@@ -60,7 +60,7 @@ func TestDefaultProgressCommands(t *testing.T) {
 func TestPlainAndJSONModes(t *testing.T) {
 	for _, flags := range [][]string{{"--plain"}, {"--json"}, {"--json", "--plain"}} {
 		var out, diag bytes.Buffer
-		args := append([]string{"sources", "plan"}, flags...)
+		args := append([]string{"plan"}, flags...)
 		args = append(args, fixtureArgs(t)...)
 		if code := Run(context.Background(), args, &out, &diag); code != Success {
 			t.Fatalf("exit=%d: %s", code, diag.String())
@@ -89,7 +89,7 @@ func TestNoUICommand(t *testing.T) {
 func TestFetchConcurrencyBounds(t *testing.T) {
 	for _, workers := range []string{"0", "9", "16"} {
 		var out, diag bytes.Buffer
-		code := Run(context.Background(), []string{"sources", "fetch", "--concurrency", workers}, &out, &diag)
+		code := Run(context.Background(), []string{"fetch", "--concurrency", workers}, &out, &diag)
 		if code != Invalid || !bytes.Contains(diag.Bytes(), []byte("concurrency must be 1..8")) {
 			t.Fatalf("workers=%s exit=%d stderr=%s", workers, code, diag.String())
 		}
@@ -98,7 +98,7 @@ func TestFetchConcurrencyBounds(t *testing.T) {
 
 func TestHumanOutputFailure(t *testing.T) {
 	var diag bytes.Buffer
-	if code := Run(context.Background(), append([]string{"sources", "validate"}, fixtureArgs(t)...), failWriter{}, &diag); code != Partial {
+	if code := Run(context.Background(), append([]string{"validate"}, fixtureArgs(t)...), failWriter{}, &diag); code != Partial {
 		t.Fatalf("exit=%d", code)
 	}
 }
