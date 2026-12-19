@@ -98,7 +98,7 @@ func runHost(t *testing.T, host string) {
 	h.must("pi", "--version")
 	out := filepath.Join(h.dir, "package with spaces")
 	for _, version := range []string{"1.0.0", "1.1.0"} {
-		args := append([]string{"skills", flag, "--out", out, "--package-name", packageName, "--package-version", version}, h.args...)
+		args := append([]string{"skills", "generate", flag, "--out", out, "--package-name", packageName, "--package-version", version}, h.args...)
 		installArgs := append([]string{}, args...)
 		if version != "1.0.0" {
 			installArgs = append(installArgs, "--overwrite")
@@ -124,7 +124,7 @@ func runHost(t *testing.T, host string) {
 		h.discover(host, out)
 		before := snapshot(t, out)
 		// A refused install must not mutate either the bundle or installed copy.
-		refused := append([]string{"skills", flag, "--out", out, "--package-name", packageName, "--install"}, h.args...)
+		refused := append([]string{"skills", "generate", flag, "--out", out, "--package-name", packageName, "--install"}, h.args...)
 		_, stderr, err := h.command("pockit", refused...)
 		var exit *exec.ExitError
 		if !errors.As(err, &exit) || exit.ExitCode() != 3 {

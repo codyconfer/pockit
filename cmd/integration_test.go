@@ -28,7 +28,7 @@ func TestWorkflowExitContracts(t *testing.T) {
 	cases := []struct {
 		args []string
 		code int
-	}{{[]string{"validate"}, Success}, {[]string{"plan", "--skill", "custom"}, Success}, {[]string{"fetch"}, Partial}, {[]string{"skills", "--out", outDir, "--dry-run"}, Partial}, {[]string{"skills", "--out", outDir}, Partial}, {[]string{"skills", "--out", outDir}, Refused}, {[]string{"skills", "--out", outDir, "--overwrite"}, Partial}, {[]string{"plan", "--skill", "absent"}, Invalid}}
+	}{{[]string{"validate"}, Success}, {[]string{"plan", "--skill", "custom"}, Success}, {[]string{"fetch"}, Partial}, {[]string{"skills", "generate", "--out", outDir, "--dry-run"}, Partial}, {[]string{"skills", "generate", "--out", outDir}, Partial}, {[]string{"skills", "generate", "--out", outDir}, Refused}, {[]string{"skills", "generate", "--out", outDir, "--overwrite"}, Partial}, {[]string{"plan", "--skill", "absent"}, Invalid}}
 	for _, c := range cases {
 		var out, diag bytes.Buffer
 		code := Run(context.Background(), append(append(c.args, "--json"), common...), &out, &diag)

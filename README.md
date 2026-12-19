@@ -14,7 +14,7 @@ make build
 ./pockit plan --skill as-reviewer --json
 # Review the plan before authorizing remote collection.
 ./pockit fetch --skill as-reviewer
-./pockit skills --skill as-reviewer --out /private/skills
+./pockit skills generate --skill as-reviewer --out /private/skills
 ```
 
 Only `fetch` accesses remote content. Generation is offline and may
@@ -32,7 +32,7 @@ pockit pi plan [--out FILE] [--extension PACKAGE] [--skills BUNDLE]
 pockit pi apply --plan FILE
 pockit kinds [--json]
 pockit validate|plan|fetch [--skill NAME] [--json]
-pockit skills [--skill NAME] [--out DIR] [output options]
+pockit skills generate [--skill NAME] [--out DIR] [output options]
 ```
 
 Omit `--skill` to select all skills. Common options include `--cache DIR`,

@@ -13,7 +13,12 @@ import (
 )
 
 func newSkillsCommand() *cobra.Command {
-	return newGenerateCommand()
+	cmd := &cobra.Command{Use: "skills", Short: "Generate and manage skills", Args: cobra.NoArgs}
+	cmd.AddCommand(newGenerateCommand())
+	for _, subcommand := range newSkillManagementCommand().Commands() {
+		cmd.AddCommand(subcommand)
+	}
+	return cmd
 }
 
 func newGenerateCommand() *cobra.Command {
@@ -21,7 +26,7 @@ func newGenerateCommand() *cobra.Command {
 	var opts skills.Options
 	var install, machine, plain bool
 	cmd := &cobra.Command{
-		Use: "skills", Short: "Generate skill bundles", Args: cobra.NoArgs,
+		Use: "generate", Short: "Generate skill bundles", Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			o := commandOutput{out: cmd.OutOrStdout(), errOut: cmd.ErrOrStderr(), title: "skills", machine: machine, plain: plain}
 			return result(runGenerate(cmd.Context(), in, opts, install, cmd.Flags().Changed("package-name"), cmd.Flags().Changed("package-version"), &o))

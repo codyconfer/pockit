@@ -54,7 +54,7 @@ Flags follow the command. Omit `--skill` to select all skills.
 | `validate` | Validate the whole input, regardless of selected skill |
 | `plan --json` | Inspect resolved mappings and cache state |
 | `fetch` | Explicitly authorize supported remote collection |
-| `skills` | Generate from cached content only |
+| `skills generate` | Generate from cached content only |
 
 | Flags | Scope and behavior |
 | --- | --- |
@@ -213,7 +213,7 @@ discovery without activating endpoints or executing downloaded code. You need
 Pi to use the package, but PocKit itself does not need Node.js.
 
 ```sh
-pockit skills --skill as-reviewer --out /private/pockit-pi --pi-extension
+pockit skills generate --skill as-reviewer --out /private/pockit-pi --pi-extension
 # Review extension and private reference data before installation.
 pi install /private/pockit-pi
 ```
@@ -234,9 +234,9 @@ in place. For a project-only installation, run
 
 ```sh
 # Generate and install at the stable path.
-pockit skills --skill as-reviewer --pi-extension --install
+pockit skills generate --skill as-reviewer --pi-extension --install
 # Update the same package.
-pockit skills --skill as-reviewer --pi-extension --install --overwrite --package-version 1.1.0
+pockit skills generate --skill as-reviewer --pi-extension --install --overwrite --package-version 1.1.0
 ```
 
 PocKit runs installation only when you pass `--install`. If all package files
@@ -317,9 +317,9 @@ dependencies, authenticate, or retrieve secrets.
 ### Offline update checks
 
 ```sh
-pockit skills --out /private/skills --check --json
+pockit skills generate --out /private/skills --check --json
 # Review changes, then explicitly rebuild.
-pockit skills --out /private/skills --overwrite --json
+pockit skills generate --out /private/skills --overwrite --json
 ```
 
 `bundle-state.json` records SHA-256 digests of expected artifacts and an aggregate

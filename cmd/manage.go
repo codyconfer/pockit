@@ -55,7 +55,7 @@ func writePrivateDefault(path string, body []byte) error {
 }
 
 func newSkillManagementCommand() *cobra.Command {
-	skills := &cobra.Command{Use: "skill", Short: "Manage skill definitions"}
+	skills := &cobra.Command{Use: "manage", Short: "Manage skill definitions"}
 	skills.AddCommand(&cobra.Command{Use: "list", Short: "List skills", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
 		graph, err := readSkills()
 		if err != nil {

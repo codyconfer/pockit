@@ -38,12 +38,12 @@ Run both binaries with the same explicit inputs, writing to separate output
 directories:
 
 ```sh
-pockit-before skills --sources data/sources.json --skills data/skills.json \
+pockit-before skills generate --sources data/sources.json --skills data/skills.json \
   --cache /private/cache-snapshot --out /private/before --json
-pockit-after skills --sources data/sources.json --skills data/skills.json \
+pockit-after skills generate --sources data/sources.json --skills data/skills.json \
   --cache /private/cache-snapshot --out /private/after --json
 wc -c /private/before/*/SKILL.md /private/after/*/SKILL.md
-pockit-after skills --sources data/sources.json --skills data/skills.json \
+pockit-after skills generate --sources data/sources.json --skills data/skills.json \
   --cache /private/cache-snapshot --out /private/after --check --json
 ```
 

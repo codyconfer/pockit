@@ -17,7 +17,7 @@ func TestGenerateDirectoryNoticeBeforeTerminalProgress(t *testing.T) {
 	t.Setenv("NO_COLOR", "1")
 	t.Setenv("XDG_DATA_HOME", t.TempDir())
 	t.Setenv("TMPDIR", t.TempDir())
-	for _, mode := range []string{"skills", "--pi-extension"} {
+	for _, mode := range []string{"", "--pi-extension"} {
 		t.Run(mode, func(t *testing.T) {
 			master, err := os.OpenFile("/dev/ptmx", os.O_RDWR|unix.O_NOCTTY, 0)
 			if err != nil {
@@ -43,8 +43,8 @@ func TestGenerateDirectoryNoticeBeforeTerminalProgress(t *testing.T) {
 				_, _ = io.Copy(&output, master)
 				close(done)
 			}()
-			args := []string{"skills", "--dry-run"}
-			if mode != "skills" {
+			args := []string{"skills", "generate", "--dry-run"}
+			if mode != "" {
 				args = append(args, mode)
 			}
 			args = append(args, fixtureArgs(t)...)

@@ -45,19 +45,19 @@ func TestSkillsCRUDCommands(t *testing.T) {
 		var out, diag bytes.Buffer
 		return Run(context.Background(), args, &out, &diag)
 	}
-	if run("skill", "add", "test-skill", "--parents", "as-reviewer") != Success {
+	if run("skills", "add", "test-skill", "--parents", "as-reviewer") != Success {
 		t.Fatal("add skill failed")
 	}
-	if run("skill", "update", "test-skill", "--parents", "as-reviewer,as-grafana-engineer") != Success {
+	if run("skills", "update", "test-skill", "--parents", "as-reviewer,as-grafana-engineer") != Success {
 		t.Fatal("update skill failed")
 	}
-	if run("skill", "get", "test-skill") != Success {
+	if run("skills", "get", "test-skill") != Success {
 		t.Fatal("get skill failed")
 	}
-	if run("skill", "delete", "test-skill") != Success {
+	if run("skills", "delete", "test-skill") != Success {
 		t.Fatal("delete skill failed")
 	}
-	if run("skill", "get", "test-skill") != Invalid {
+	if run("skills", "get", "test-skill") != Invalid {
 		t.Fatal("deleted skill still exists")
 	}
 }
