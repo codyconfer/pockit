@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 
@@ -8,6 +9,7 @@ import (
 )
 
 type commandOutput struct {
+	in             io.Reader
 	out, errOut    io.Writer
 	title          string
 	machine, plain bool
@@ -24,7 +26,7 @@ func (o *commandOutput) diagnosticPanel(title string, lines []string) error {
 
 func (o *commandOutput) start() {
 	if !o.machine {
-		o.progress = uiadapter.NewProgress(o.out, o.title, o.plain)
+		o.progress = uiadapter.NewProgress(o.in, o.out, o.title, o.plain)
 	}
 }
 
@@ -45,6 +47,16 @@ func (o *commandOutput) emit(report any, complete bool) error {
 		return uiadapter.WritePanel(o.out, "POCKIT · Results", reportSummary(report), o.plain)
 	}
 	return nil
+}
+
+func (o *commandOutput) browse(ctx context.Context, report any) {
+	width, height, ok := uiadapter.ReportSize(o.in, o.out, o.plain || o.machine)
+	if !ok || ctx.Err() != nil {
+		return
+	}
+	if err := uiadapter.BrowseReport(ctx, o.in, o.out, reportSections(report), width, height); err != nil {
+		o.warn("report viewer: " + err.Error())
+	}
 }
 
 func (o *commandOutput) outputOK(err error) bool {

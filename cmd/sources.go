@@ -32,7 +32,7 @@ func newSourceAction(name, short string) *cobra.Command {
 	cmd := &cobra.Command{
 		Use: name, Short: short, Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			o := commandOutput{out: cmd.OutOrStdout(), errOut: cmd.ErrOrStderr(), title: name, machine: machine, plain: plain}
+			o := commandOutput{in: cmd.InOrStdin(), out: cmd.OutOrStdout(), errOut: cmd.ErrOrStderr(), title: name, machine: machine, plain: plain}
 			return result(runSources(cmd.Context(), name, in, opts, &o))
 		},
 	}
@@ -62,13 +62,16 @@ func runSources(ctx context.Context, command string, in inputFlags, opts fetchin
 	}
 	switch command {
 	case "validate":
-		if !o.outputOK(o.emit(map[string]any{"version": 1, "ok": true, "skills": session.Service.Catalog.Names(), "unique_sources": len(plan.Entries)}, true)) {
+		r := map[string]any{"version": 1, "ok": true, "skills": session.Service.Catalog.Names(), "unique_sources": len(plan.Entries)}
+		if !o.outputOK(o.emit(r, true)) {
 			return Partial
 		}
+		o.browse(ctx, r)
 	case "plan":
 		if !o.outputOK(o.emit(plan, true)) {
 			return Partial
 		}
+		o.browse(ctx, plan)
 	case "fetch":
 		if o.progress != nil {
 			opts.Progress = o.progress.Update
@@ -85,6 +88,7 @@ func runSources(ctx context.Context, command string, in inputFlags, opts fetchin
 		if !o.outputOK(outErr) {
 			return Partial
 		}
+		o.browse(ctx, r)
 		if r.Failed > 0 || ctx.Err() != nil {
 			if o.machine {
 				o.warn("collection contains failures; inspect reported outcomes")

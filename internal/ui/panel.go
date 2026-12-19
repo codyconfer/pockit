@@ -5,58 +5,95 @@ import (
 	"io"
 	"os"
 	"strings"
+	"unicode"
 
 	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/term"
+	"github.com/codyconfer/viewkit/console"
+	"github.com/codyconfer/viewkit/deck"
 	"github.com/codyconfer/viewkit/layout"
-	viewui "github.com/codyconfer/viewkit/ui"
+)
+
+const (
+	minPanelWidth = 12
+	maxPanelWidth = 100
 )
 
 // PanelsEnabled keeps terminal decoration out of pipes and explicit plain output.
 func PanelsEnabled(out io.Writer, plain bool) bool {
-	return !plain && isTerminal(out) && terminalWidth(out) >= 12
+	return !plain && console.Detect(out).ANSI && terminalWidth(out) >= minPanelWidth
 }
 
-func isTerminal(out io.Writer) bool {
-	file, ok := out.(*os.File)
-	return ok && term.IsTerminal(file.Fd()) && os.Getenv("TERM") != "dumb"
+func terminalInput(in io.Reader) bool {
+	file, ok := in.(*os.File)
+	return ok && console.Detect(file).Terminal
 }
 
 func terminalWidth(out io.Writer) int {
-	if file, ok := out.(*os.File); ok {
-		if width, _, err := term.GetSize(file.Fd()); err == nil && width > 0 {
-			return min(width, 100)
-		}
+	width, _, ok := terminalSize(out)
+	if ok {
+		return width
 	}
 	return 80
 }
 
-// WritePanel prints a ViewKit panel inline, without an alternate screen or input
-// loop. Plain and redirected output retain the caller's line-oriented format.
+func terminalSize(out io.Writer) (width, height int, ok bool) {
+	file, ok := out.(*os.File)
+	if !ok || file == nil {
+		return 0, 0, false
+	}
+	width, height, err := term.GetSize(file.Fd())
+	return min(width, maxPanelWidth), height, err == nil && width > 0
+}
+
+// WritePanel appends a ViewKit panel. Plain and redirected output retain the
+// caller's line-oriented format, without a panel title.
 func WritePanel(out io.Writer, title string, lines []string, plain bool) error {
 	if PanelsEnabled(out, plain) {
-		_, err := fmt.Fprintln(out, renderPanel(title, lines, terminalWidth(out), ColorEnabled(out, plain)))
-		return err
+		return newInline(nil, out, true, nil).Panel(title, lines...)
 	}
 	for _, line := range lines {
-		if _, err := fmt.Fprintln(out, Safe(line)); err != nil {
+		if _, err := fmt.Fprintln(out, safeText(line)); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func renderPanel(title string, lines []string, width int, color bool) string {
-	width = max(width, 12)
-	frame := layout.Frame{Width: width, UI: viewui.Default()}
-	body := make([]string, 0, len(lines))
-	for _, line := range lines {
-		line = strings.ReplaceAll(Safe(line), "\t", "    ")
-		body = append(body, ansi.Hardwrap(line, width-4, true))
-	}
-	panel := frame.CellBox(strings.Join(strings.Fields(Safe(title)), " "), body...)
+// newInline adapts PocKit's width and NO_COLOR policies. ViewKit owns text
+// preparation, rendering and any cursor movement for these workflow panels.
+func newInline(in io.Reader, out io.Writer, appendOnly bool, extra func(layout.Frame) string) *deck.Inline {
+	color := colorEnabled(out)
+	return deck.NewInline(deck.InlineSpec{
+		Input: in, Output: out, Width: maxPanelWidth - 4, AppendOnly: appendOnly,
+		Render: func(p deck.InlinePanel) string {
+			f := layout.Frame{Width: p.Width}
+			if extra != nil {
+				p.Lines = append(p.Lines, extra(f))
+			}
+			return withColor(f.CellBox(strings.Join(strings.Fields(p.Title), " "), p.Lines...), color)
+		},
+	})
+}
+
+// safeText protects plain output and the report browser. deck.Inline handles
+// sanitization itself for workflow panels, but exposes no standalone sanitizer.
+func safeText(s string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) && r != '\n' && r != '\t' {
+			return -1
+		}
+		return r
+	}, ansi.Strip(s))
+}
+
+func colorEnabled(out io.Writer) bool {
+	return console.Detect(out).ANSI && os.Getenv("NO_COLOR") == ""
+}
+
+func withColor(text string, color bool) string {
 	if !color {
-		panel = ansi.Strip(panel)
+		return ansi.Strip(text)
 	}
-	return panel
+	return text
 }
