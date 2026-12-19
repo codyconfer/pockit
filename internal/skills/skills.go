@@ -21,20 +21,14 @@ import (
 var roleName = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
 type Options struct {
-	Out              string
-	DryRun           bool
-	Overwrite        bool
-	PiExtension      bool
-	OpenCodePlugin   bool
-	GoosePlugin      bool
-	CursorPlugin     bool
-	ClaudeCodePlugin bool
-	CodexPlugin      bool
-	AgentMD          bool
-	PackageName      string
-	PackageVersion   string
-	Check            bool
-	Progress         func(done, total int)
+	Out            string
+	DryRun         bool
+	Overwrite      bool
+	PiExtension    bool
+	PackageName    string
+	PackageVersion string
+	Check          bool
+	Progress       func(done, total int)
 }
 type Artifact struct {
 	Path  string `json:"path"`
@@ -244,12 +238,6 @@ func Build(ctx context.Context, plan planning.Report, store *cache.Store, roles 
 		for _, artifact := range adapter.Artifacts(names, name, version) {
 			add(artifact.Path, artifact.data)
 		}
-	}
-	if opts.AgentMD {
-		body := agentMarkdown(r.Artifacts, names)
-		r.Artifacts = []Artifact{{Path: "AGENT.md", Bytes: len(body), data: body}}
-		r.Fingerprint = contentHash(body)
-		return r, nil
 	}
 	if err := addBundleState(&r); err != nil {
 		return r, err

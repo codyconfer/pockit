@@ -1,7 +1,6 @@
 //go:build integration
 
-// Package integration tests actual host binaries. Run via make test-integration:
-// these tests intentionally require installed Pi, OpenCode, Goose, and Cursor CLI.
+// Package integration tests the actual Pi CLI. Run via make test-integration.
 package integration
 
 import (
@@ -31,11 +30,7 @@ var bodies = map[string]struct{ mime, body string }{
 }
 
 func TestInstalledPackages(t *testing.T) {
-	for _, host := range []string{"pi", "opencode", "goose", "cursor"} {
-		t.Run(host, func(t *testing.T) {
-			runHost(t, host)
-		})
-	}
+	t.Run("pi", func(t *testing.T) { runHost(t, "pi") })
 }
 
 type harness struct {
@@ -99,14 +94,8 @@ func newHarness(t *testing.T) *harness {
 
 func runHost(t *testing.T, host string) {
 	h := newHarness(t)
-	binary, flag := host, "--"+host+"-plugin"
-	if host == "pi" {
-		flag = "--pi-extension"
-	}
-	if host == "cursor" {
-		binary = "agent"
-	}
-	h.must(binary, "--version")
+	flag := "--pi-extension"
+	h.must("pi", "--version")
 	out := filepath.Join(h.dir, "package with spaces")
 	for _, version := range []string{"1.0.0", "1.1.0"} {
 		args := append([]string{"skills", "generate", flag, "--out", out, "--package-name", packageName, "--package-version", version}, h.args...)
@@ -125,27 +114,13 @@ func runHost(t *testing.T, host string) {
 			t.Fatalf("generated bundle is not deterministic: %+v", checked)
 		}
 		installed := out
-		switch host {
-		case "goose":
-			installed = filepath.Join(h.dir, ".agents", "plugins", packageName)
-		case "cursor":
-			installed = filepath.Join(h.dir, ".cursor", "plugins", "local", packageName)
-		}
-		if installed != out {
-			assertCopy(t, out, installed)
-		}
 		manifest := "package.json"
-		if host == "goose" {
-			manifest = "plugin.json"
-		} else if host == "cursor" {
-			manifest = ".cursor-plugin/plugin.json"
-		}
 		var metadata struct{ Name, Version string }
 		decode(t, read(t, filepath.Join(installed, manifest)), &metadata)
 		if metadata.Name != packageName || metadata.Version != version {
 			t.Fatalf("installed manifest: %+v", metadata)
 		}
-		assertResources(t, installed, host)
+		assertResources(t, installed)
 		h.discover(host, out)
 		before := snapshot(t, out)
 		// A refused install must not mutate either the bundle or installed copy.
@@ -172,48 +147,11 @@ func (h *harness) discover(host, out string) {
 			h.t.Fatalf("pi list does not contain installed package: %s", listed)
 		}
 		h.must("node", "/opt/pockit-tests/pi-discover.mjs", out)
-	case "opencode":
-		var discovered []struct {
-			Name, Location string
-		}
-		decode(h.t, h.must("opencode", "debug", "skill"), &discovered)
-		seen := map[string]string{}
-		for _, skill := range discovered {
-			seen[skill.Name] = skill.Location
-		}
-		for _, role := range []string{"fixture-base", "fixture-child"} {
-			if seen[role] != filepath.Join(out, role, "SKILL.md") {
-				h.t.Fatalf("OpenCode did not discover installed skill %s: %+v", role, discovered)
-			}
-		}
-	case "goose":
-		listed := string(h.must("goose", "skills", "list"))
-		seen := map[string]string{}
-		for line := range strings.SplitSeq(listed, "\n") {
-			columns := strings.Split(line, "|")
-			if len(columns) == 5 {
-				seen[strings.TrimSpace(columns[0])] = strings.TrimSpace(columns[4])
-			}
-		}
-		for _, role := range []string{"fixture-base", "fixture-child"} {
-			want := filepath.Join(h.dir, ".agents", "plugins", packageName, "skills", role)
-			if seen[role] != want {
-				h.t.Fatalf("Goose did not discover installed skill %s at %s: %s", role, want, listed)
-			}
-		}
-	case "cursor":
-		// Cursor desktop owns plugin activation. The headless CLI has no documented
-		// discovery API; assert installation/hidden manifest/contents, not activation.
-		h.must("agent", "--help")
-		h.t.Log("Cursor: real CLI smoke test and installed package contract; desktop activation is not tested")
 	}
 }
 
-func assertResources(t *testing.T, root, host string) {
+func assertResources(t *testing.T, root string) {
 	t.Helper()
-	if host == "goose" || host == "cursor" {
-		root = filepath.Join(root, "skills")
-	}
 	refID := planning.ID("https://example.com/SKILL.md")
 	for _, role := range []string{"fixture-base", "fixture-child"} {
 		dir := filepath.Join(root, role)
@@ -226,7 +164,7 @@ func assertResources(t *testing.T, root, host string) {
 			"https://example.com/data.json": "documents/" + planning.ID("https://example.com/data.json") + ".json",
 		} {
 			if got := string(read(t, filepath.Join(dir, relative))); got != bodies[raw].body {
-				t.Fatalf("%s changed source bytes in %s", host, relative)
+				t.Fatalf("changed source bytes in %s", relative)
 			}
 		}
 		read(t, filepath.Join(dir, "scripts", "README.md"))
